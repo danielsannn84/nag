@@ -1018,6 +1018,18 @@ class NagTest(unittest.TestCase):
         self.assertIn('board_hint = "Ctrl+B then A to open"', config)
         self.assertIn('owner = "Alex"', config)
 
+    def test_setup_prompt_carries_the_agents_block_and_the_docs_match_it(self):
+        out = self.nag("setup-prompt").stdout
+        block = subprocess.run([sys.executable, "-c", "from nag.guide import AGENTS_BLOCK; print(AGENTS_BLOCK)"],
+                               capture_output=True, text=True, env=self.env, check=True).stdout.rstrip("\n")
+        indented = "\n".join("     " + line if line else "" for line in block.splitlines())
+        self.assertIn(indented, out)
+        for step in ("nag guide", "Bash(nag:*)", "nag-hook", "/hooks", "nag inbox", "backup"):
+            self.assertIn(step, out)
+        docs = Path(SRC).parent / "docs"
+        for page in ("setup.md", "agents.md"):
+            self.assertIn("```markdown\n" + block + "\n```", (docs / page).read_text(), page)
+
     def test_herdr_popup_says_how_to_open_the_board(self):
         self.nag("add", "First", env=self.herdr_env())
         toast = [c for c in self.calls("herdr") if c[1:3] == ["notification", "show"]][-1]

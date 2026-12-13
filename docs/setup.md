@@ -25,17 +25,33 @@ nag name "Sam"
 
 It is saved in `~/.config/nag/config.toml`. Without a name, agents read "the user".
 
-## Tell your agents about nag
+## The quick way: let your agent do it
 
-Add a line like this to the instructions your agents always read (`AGENTS.md`,
-`CLAUDE.md` or your tool's equivalent):
-
-```markdown
-When you are stuck waiting on me to do, check, decide or approve something, use nag:
-read `nag guide` once before your first one.
+```sh
+nag setup-prompt
 ```
 
-`nag guide` holds the full rules for agents, so this one line is enough. See
+Paste what it prints into any AI coding agent (Claude Code, Codex, OpenCode). It
+adds the instructions below to your agents' instructions file, makes the Claude Code
+and Codex changes described in the rest of this page, backs up each file and shows
+you the change before saving it, then sends you a test nag. The rest of this page is
+the same setup by hand.
+
+## Tell your agents about nag
+
+Agents only use nag if their instructions say so. Add this to the file your agents
+always read: your global `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md`
+(Codex) or `~/.config/opencode/AGENTS.md` (OpenCode), or a project's `AGENTS.md`:
+
+```markdown
+## Asking me for things (nag)
+
+When you are stuck waiting on me to do, check, decide or approve something, add a
+nag with the `nag` command, and say it in the chat too. Read `nag guide` once
+before your first one and follow it. Never put passwords, keys or codes in a nag.
+```
+
+`nag guide` holds the full rules for agents, so this short block is enough. See
 [agents.md](agents.md) for more.
 
 ## Claude Code

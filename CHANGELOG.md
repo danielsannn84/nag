@@ -7,7 +7,10 @@ First public release.
 - A logo, an icon and a social preview image in `docs/assets/`, drawn by
   `docs/assets/make_logo.py`.
 - `nag add`, `list`, `show`, `done`, `decline`, `ask`, `reply`, `settle`, `cancel`,
-  `inbox`, `pending`, `board`, `guide` and `name`.
+  `inbox`, `pending`, `board`, `guide`, `name` and `setup-prompt`.
+- `nag setup-prompt`: a prompt to paste into your AI agent, which adds the nag
+  instructions to your `AGENTS.md` or `CLAUDE.md` and connects Claude Code, Codex or
+  OpenCode.
 - Three kinds of nag: `do`, `check` and `approve` (an exact phrase).
 - Replies before answering, kept as a conversation on the nag.
 - Answers sent back to the asking chat: Claude Code and Codex through `nag-hook` and a

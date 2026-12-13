@@ -42,7 +42,8 @@ Things your agents are waiting on you for.
 {table([("nag", "what is waiting"), ("nag board", "open the board"), ("nag show 5", "details of nag 5"),
         ("nag done 5 [words]", "answer nag 5 (check: ok / wrong: …)"), ("nag decline 5 [why]", "say no to nag 5"),
         ("nag ask 5 words", "reply on nag 5 (terminal form of Reply); not an answer"),
-        ("nag list --all", "include answered nags"), ('nag name "Sam"', "the name agents call you")], 22)}
+        ("nag list --all", "include answered nags"), ('nag name "Sam"', "the name agents call you"),
+        ("nag setup-prompt", "a prompt that has your AI agent set nag up")], 22)}
 
 # For agents
 {table([("nag guide", "how to use nag (read this first)"), ('nag add "title" …', f"ask {OWNER} for something"),
@@ -118,3 +119,56 @@ other in-scope work or end your turn.
 
 # Never
   • Put secrets in a nag, or ask {OWNER} to type a password, token or code."""
+
+
+AGENTS_BLOCK = """\
+## Asking me for things (nag)
+
+When you are stuck waiting on me to do, check, decide or approve something, add a
+nag with the `nag` command, and say it in the chat too. Read `nag guide` once
+before your first one and follow it. Never put passwords, keys or codes in a nag."""
+
+
+def _indent(text, spaces):
+    return "\n".join(" " * spaces + line if line else "" for line in text.splitlines())
+
+
+SETUP_PROMPT = f"""\
+Please set up nag for me. nag is a command-line tool, already installed, that lets
+coding agents like you ask me to do, check or approve something, and tells you
+when I answer. Do these steps in order:
+
+1. Run `nag guide` and read it, so you know how nag is used.
+
+2. Add the block below to the instructions file my agents always read. For each
+   agent tool I use, that is its global file: Claude Code ~/.claude/CLAUDE.md,
+   Codex ~/.codex/AGENTS.md, OpenCode ~/.config/opencode/AGENTS.md. If I keep my
+   instructions in a project's AGENTS.md or CLAUDE.md instead, or you are not
+   sure which file, ask me. Add the block once, at the end, and leave the rest
+   of the file as it is. If the file already mentions nag, show me that part
+   and ask before changing anything.
+
+{_indent(AGENTS_BLOCK, 5)}
+
+3. Connect each agent tool I have installed, and skip the ones I do not have:
+   - Claude Code, in ~/.claude/settings.json: add "Bash(nag:*)" to
+     permissions.allow, and add this hook group on each of the PostToolUse,
+     Stop and UserPromptSubmit events:
+       {{"hooks": [{{"type": "command", "command": "nag-hook", "timeout": 2}}]}}
+   - Codex, in ~/.codex/hooks.json: the same hook group on the same three
+     events. Then tell me to open /hooks in Codex and trust each nag-hook entry.
+   - OpenCode: nothing to install. Make sure its bash permission lets agents
+     run nag.
+   Keep every existing setting and hook. If a tool cannot find nag-hook on its
+   PATH, use the full path that `command -v nag-hook` prints.
+
+4. Before you change a file, copy it to a backup next to it, show me the change,
+   and wait for my OK.
+
+5. Test it. Run:
+     nag add "Test: answer this to finish setting up nag" \\
+       --why "Checks that my answers reach you." \\
+       --step "Answer it on the board (nag board), or run: nag done N"
+   Tell me the nag's number, then wait. When you are told I answered (or if I
+   say so in the chat), run `nag inbox` and tell me what you received.
+"""

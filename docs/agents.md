@@ -11,14 +11,18 @@ It covers when to add a nag (and when not to), picking the kind, writing a nag t
 person can act on without asking, what an answer means, replies, and never putting
 secrets in a nag. It uses the name you set with `nag name`.
 
-## The line to add to your agent instructions
+## What to add to your agent instructions
 
-Put this in the file your agents always read (`AGENTS.md`, `CLAUDE.md`, or your tool's
-equivalent):
+Agents only use nag if their instructions say so. Put this in the file your agents
+always read (`AGENTS.md`, `CLAUDE.md`, or your tool's equivalent), or run
+`nag setup-prompt` and paste what it prints into your agent to have it done for you:
 
 ```markdown
-When you are stuck waiting on me to do, check, decide or approve something, use nag:
-read `nag guide` once before your first one.
+## Asking me for things (nag)
+
+When you are stuck waiting on me to do, check, decide or approve something, add a
+nag with the `nag` command, and say it in the chat too. Read `nag guide` once
+before your first one and follow it. Never put passwords, keys or codes in a nag.
 ```
 
 ## Commands agents use

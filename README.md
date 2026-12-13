@@ -39,10 +39,13 @@ Needs Python 3.11 or newer, on Linux or macOS. With [uv](https://docs.astral.sh/
 ```sh
 uv tool install "nag[board] @ git+https://github.com/danielsannn84/nag"
 nag name "Sam"        # the name agents use for you
-nag guide             # what agents are told; point your agents at it
+nag setup-prompt      # paste what this prints into your AI agent
 ```
 
-Then connect your agents (a minute each): [docs/setup.md](docs/setup.md).
+The agent you paste it into adds the nag instructions to your `AGENTS.md` or
+`CLAUDE.md`, connects Claude Code, Codex or OpenCode, shows you each change before
+saving it, and ends with a test nag for you to answer. To do it by hand instead:
+[docs/setup.md](docs/setup.md).
 
 Answer from the board, or from any terminal:
 

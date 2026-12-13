@@ -22,7 +22,7 @@ from .answers import (
     unreplied,
 )
 from .config import CONFIG_FILE, KINDS, OWNER, TITLE_MAX, read_config
-from .guide import GUIDE, HELP
+from .guide import GUIDE, HELP, SETUP_PROMPT
 from .notify import notify_new
 from .pending import pending
 from .source import detect_source, in_turn, project_of
@@ -347,6 +347,8 @@ def build_parser():
     name.add_argument("name", nargs="*")
     name.set_defaults(func=cmd_name)
     sub.add_parser("guide", usage="nag guide").set_defaults(func=lambda _a: print(render(GUIDE, logo=True), end=""))
+    sub.add_parser("setup-prompt", usage="nag setup-prompt").set_defaults(
+        func=lambda _a: print(SETUP_PROMPT, end=""))
     return parser
 
 
