@@ -29,6 +29,10 @@ And from the terminal: an agent asks, you answer, the agent reads your answer.
   problem. The nag stays open, and the agent is told in words that can never be
   mistaken for an answer.
 - **The agent says what it understood** before acting on your answer.
+- **Works in any terminal.** Answer on the board (`nag board`) or with a command such as
+  `nag done 12`. `nag status` puts the waiting count in any status bar, such as tmux's.
+  If you use [Herdr](https://herdr.dev), nag adds pop-ups, a key for the board and the
+  count in Herdr's tab bar; none of that is needed.
 - **No server.** Every command runs and exits. Nags are small JSON files on your
   machine.
 
@@ -68,8 +72,8 @@ nag done 13 deploy release 2.4
 
 ## Documentation
 
-- [Setup](docs/setup.md): install, your name, Claude Code, Codex, OpenCode, Herdr, phone
-  notifications.
+- [Setup](docs/setup.md): install, your name, Claude Code, Codex, OpenCode, status bars,
+  phone notifications, and Herdr (optional).
 - [For agents](docs/agents.md): the instructions to give your agents.
 - [How it works](docs/how-it-works.md): which chat asked, how each tool is told, and what
   is guaranteed.

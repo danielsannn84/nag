@@ -117,64 +117,82 @@ OpenCode's own message queue, busy or idle. Make sure the agent may run `nag` (O
 Any agent that can run a shell command can use nag. It will not be told of your answer
 by itself, so it reads it with `nag inbox --id N`.
 
-## Notifications (optional)
+## Seeing new nags (optional)
 
-- **Herdr.** When nag runs inside the [Herdr](https://herdr.dev) terminal workspace, a
-  new nag shows a Herdr pop-up. Pop-ups cannot be clicked, so they say how to open the
-  board: `open it with: nag board`. If you bind the board to a key, say so instead, in
-  `~/.config/nag/config.toml`:
+nag needs none of this: it works in any terminal, and you can always look with `nag` or
+`nag board`. These are extra ways to notice a new nag.
 
-  ```toml
-  board_hint = "Ctrl+B then A to open"
-  ```
-
-  To open the board from a Herdr key, either install the Herdr plugin from this
-  repository and bind its action:
+- **A waiting count in a status bar.** `nag status` prints one line, `nag: 2 waiting`,
+  and nothing at all when nothing is waiting, so a status bar can show it and hide it.
+  In tmux, for example (`~/.tmux.conf`):
 
   ```sh
-  herdr plugin install danielsannn84/nag
+  set -g status-interval 5
+  set -g status-right '#(nag status) %H:%M'
   ```
 
-  ```toml
-  [[keys.command]]
-  key = "prefix+a"
-  type = "plugin_action"
-  command = "danielsannn84.nag.open-board"
-  description = "nag board"
-  ```
-
-  or, without the plugin, run the board as a pop-up command:
-
-  ```toml
-  [[keys.command]]
-  key = "prefix+a"
-  type = "popup"
-  command = "nag board"
-  description = "nag board"
-  width = "90%"
-  height = "90%"
-  ```
-
-  Herdr's pop-ups may run without your shell's `PATH`; if so, use the full path from
-  `command -v nag`. The plugin looks in `~/.local/bin` first for this reason. The
-  plugin only opens the board: install nag itself as above.
-
-  To see how many nags are waiting at all times, add `nag status` to the status area at
-  the right of Herdr's tab bar. It shows `nag: 2 waiting`, and disappears when nothing
-  is waiting:
-
-  ```toml
-  [ui]
-  tab_bar_right = [
-    { type = "command", command = "nag status", interval_seconds = 5, timeout_seconds = 2 },
-  ]
-  ```
-
-  If you already have a `tab_bar_right` list, add the entry to it. As with pop-ups, use
-  the full path from `command -v nag` if Herdr does not find it.
+  For Herdr's tab bar, see [Herdr](#herdr-optional) below.
 - **Phone.** If `moshi-hook` (from the Moshi terminal app) is installed, each new nag is
   also sent to your phone. Set `NAG_MOSHI_BIN` to use another program with the same
   arguments.
+
+## Herdr (optional)
+
+[Herdr](https://herdr.dev) is a terminal workspace for running coding agents. nag works
+without it; inside it, nag adds a few extras.
+
+**Pop-ups.** When nag runs inside Herdr, a new nag shows a Herdr pop-up. Pop-ups cannot
+be clicked, so they say how to open the board: `open it with: nag board`. If you bind
+the board to a key, say so instead, in `~/.config/nag/config.toml`:
+
+```toml
+board_hint = "Ctrl+B then A to open"
+```
+
+**A key for the board.** Either install the Herdr plugin from this repository and bind
+its action:
+
+```sh
+herdr plugin install danielsannn84/nag
+```
+
+```toml
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "danielsannn84.nag.open-board"
+description = "nag board"
+```
+
+or, without the plugin, run the board as a pop-up command:
+
+```toml
+[[keys.command]]
+key = "prefix+a"
+type = "popup"
+command = "nag board"
+description = "nag board"
+width = "90%"
+height = "90%"
+```
+
+The plugin only opens the board: install nag itself as above.
+
+**The waiting count in the tab bar.** Add `nag status` to the status area at the right
+of Herdr's tab bar. It shows `nag: 2 waiting`, and disappears when nothing is waiting:
+
+```toml
+[ui]
+tab_bar_right = [
+  { type = "command", command = "nag status", interval_seconds = 5, timeout_seconds = 2 },
+]
+```
+
+If you already have a `tab_bar_right` list, add the entry to it.
+
+Herdr may run these commands without your shell's `PATH`. If it does not find `nag`, use
+the full path from `command -v nag`. The plugin looks in `~/.local/bin` first for this
+reason.
 
 ## Settings
 
