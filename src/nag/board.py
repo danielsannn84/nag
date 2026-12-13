@@ -38,10 +38,10 @@ from .answers import (
     unreplied,
 )
 from .brand import AMBER, GREEN, PANEL, RED, TEXT
-from .config import HOME
+from .config import HOME, NAME_UNSET
 from .guide import ART, HELP
 from .store import all_nags, load
-from .text import EMPTY_HINT, describe, parse_line
+from .text import EMPTY_HINT, NAME_HINT, describe, parse_line
 from .util import age, norm, one_line
 from .wake import wake_words
 
@@ -418,7 +418,8 @@ class NagBoard(App):
         await cards.remove_children()
         if not items:
             await cards.mount(Vertical(Static("Nothing waiting on you.  ✓", classes="title"),
-                                       Static(EMPTY_HINT, classes="why"), classes="card done empty"))
+                                       Static(EMPTY_HINT + (f"\n{NAME_HINT}" if NAME_UNSET else ""), classes="why"),
+                                       classes="card done empty"))
             return
         await cards.mount_all([Card(item) for item in items])
         target = next((card for card in cards.query(Card) if card.item["id"] == focused), None)

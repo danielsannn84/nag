@@ -134,7 +134,10 @@ when I answer. Do these steps in order:
 
 1. Run `nag guide` and read it, so you know how nag is used.
 
-2. Add the block below to the instructions file my agents always read. For each
+2. Run `nag name`. If it says agents call me "the user", ask me what name agents
+   should use for me, then run `nag name "<that name>"`.
+
+3. Add the block below to the instructions file my agents always read. For each
    agent tool I use, that is its global file: Claude Code ~/.claude/CLAUDE.md,
    Codex ~/.codex/AGENTS.md, OpenCode ~/.config/opencode/AGENTS.md. If I keep my
    instructions in a project's AGENTS.md or CLAUDE.md instead, or you are not
@@ -144,7 +147,7 @@ when I answer. Do these steps in order:
 
 {_indent(AGENTS_BLOCK, 5)}
 
-3. Connect each agent tool I have installed, and skip the ones I do not have:
+4. Connect each agent tool I have installed, and skip the ones I do not have:
    - Claude Code, in ~/.claude/settings.json: add "Bash(nag:*)" to
      permissions.allow, and add this hook group on each of the PostToolUse,
      Stop and UserPromptSubmit events:
@@ -156,10 +159,10 @@ when I answer. Do these steps in order:
    Keep every existing setting and hook. If a tool cannot find nag-hook on its
    PATH, use the full path that `command -v nag-hook` prints.
 
-4. Before you change a file, copy it to a backup next to it, show me the change,
+5. Before you change a file, copy it to a backup next to it, show me the change,
    and wait for my OK.
 
-5. Test it. Run:
+6. Test it. Run:
      nag add "Test: answer this to finish setting up nag" \\
        --why "Checks that my answers reach you." \\
        --step "Answer it on the board (nag board), or run: nag done N"

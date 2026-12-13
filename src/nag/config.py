@@ -59,6 +59,8 @@ def _setting(key, variable, default, limit):
 
 # The person's name as agents read it ("Sam replied"). Set it with `nag name "Sam"`.
 OWNER = _setting("owner", "NAG_OWNER", "the user", 40)
+# No name set yet: `nag` and the board suggest setting one.
+NAME_UNSET = not " ".join(str(os.environ.get("NAG_OWNER") or read_config().get("owner") or "").split())
 # How to open the board, shown on pop-up notifications, which cannot be clicked (for example
 # board_hint = "Ctrl+B then A to open" for a terminal key that opens it).
 BOARD_HINT = _setting("board_hint", "NAG_BOARD_HINT", "open it with: nag board", 60)

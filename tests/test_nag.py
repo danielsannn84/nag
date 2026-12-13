@@ -1028,6 +1028,14 @@ class NagTest(unittest.TestCase):
         self.assertTrue(all(len(line) <= 42 for line in out[1:] if "psst" not in line))
         self.assertNotIn("█", self.nag("guide").stdout, "agents reading the guide get no banner")
 
+    def test_nag_suggests_setting_a_name_until_one_is_set(self):
+        tip = 'Tip: tell agents your name with: nag name "Your name"'
+        self.assertIn(tip, self.nag(env={"NAG_OWNER": ""}).stdout)
+        self.assertNotIn(tip, self.nag().stdout)
+        self.nag("name", "Alex", env={"NAG_OWNER": ""})
+        self.assertNotIn(tip, self.nag(env={"NAG_OWNER": ""}).stdout)
+        self.assertIn('ask me what name agents', self.nag("setup-prompt").stdout)
+
     def test_setup_prompt_carries_the_agents_block_and_the_docs_match_it(self):
         out = self.nag("setup-prompt").stdout
         block = subprocess.run([sys.executable, "-c", "from nag.guide import AGENTS_BLOCK; print(AGENTS_BLOCK)"],

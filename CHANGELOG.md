@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Setting your name is part of setup: `nag setup-prompt` has the agent ask for it, and
+  `nag` and the board suggest `nag name` until one is set.
+
 ## 0.1.0
 
 First public release.

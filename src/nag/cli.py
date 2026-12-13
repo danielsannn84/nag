@@ -21,13 +21,13 @@ from .answers import (
     turn_words,
     unreplied,
 )
-from .config import CONFIG_FILE, KINDS, OWNER, TITLE_MAX, read_config
+from .config import CONFIG_FILE, KINDS, NAME_UNSET, OWNER, TITLE_MAX, read_config
 from .guide import GUIDE, HELP, SETUP_PROMPT
 from .notify import notify_new
 from .pending import pending
 from .source import detect_source, in_turn, project_of
 from .store import all_nags, load, locked, next_id, save, update, waiting_count
-from .text import describe, paint, render
+from .text import NAME_HINT, describe, paint, render
 from .util import age, norm, now_iso, one_line
 from .wake import wake_words
 
@@ -359,6 +359,8 @@ def main():
     elif not args.command:
         cmd_list(argparse.Namespace(all=False, json=False))
         print("\nOpen the board: nag board.  Help: nag --help")
+        if NAME_UNSET:
+            print(NAME_HINT)
     else:
         args.func(args)
 
