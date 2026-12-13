@@ -208,7 +208,8 @@ class Change:
             # One backup per file per run: the file as it was before nag setup touched it.
             backup = self.path.with_name(f"{self.path.name}.nag-backup-{stamp}")
             shutil.copy2(self.path, backup)
-            backed_up.add(self.path)
+        # A file this run created needs no backup when a later change edits it.
+        backed_up.add(self.path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(new)
         return backup

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- `nag setup` no longer backs up a settings file it has just created.
+
 ## 0.2.0
 
 - `nag setup`: asks your name, then connects Claude Code, Codex and OpenCode, asking

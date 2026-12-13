@@ -1141,6 +1141,9 @@ class NagTest(unittest.TestCase):
         (project / "CLAUDE.md").write_text("@AGENTS.md\n")
         out = self.setup("--project", "--yes", "--name", "Robin", cwd=project)
         self.assertIn("- add the nag block to", out)
+        # Files that did not exist are created without backups, even when two changes touch one.
+        self.assertEqual(list(Path(self.env["HOME"]).rglob("*.nag-backup-*")), [])
+        self.assertIn("Bash(nag:*)", (Path(self.env["HOME"]) / ".claude/settings.json").read_text())
         self.assertEqual((project / "AGENTS.md").read_text().count("<!-- nag:start -->"), 1)
         self.assertEqual((project / "CLAUDE.md").read_text(), "@AGENTS.md\n")
         self.assertFalse((Path(self.env["HOME"]) / ".claude/CLAUDE.md").exists())

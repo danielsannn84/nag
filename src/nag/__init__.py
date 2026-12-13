@@ -21,4 +21,4 @@ taken for an answer, and it answers back on the nag (`nag reply`).
 Never put secrets in a nag or a reply.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
