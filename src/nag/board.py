@@ -402,11 +402,17 @@ class NagBoard(App):
 
     async def tick(self):
         if not isinstance(self.screen, ModalScreen):
-            await self.reload()
+            try:
+                await self.reload()
+            except NoMatches:  # the board is closing: the timer fired after its cards went
+                return
             self.show_more_hint()
 
     async def on_resize(self, _event):
-        await self.reload()
+        try:
+            await self.reload()
+        except NoMatches:  # the board is closing
+            return
 
     def show_more_hint(self):
         """Scroll bars are hidden, so the headline says when there is more below."""
