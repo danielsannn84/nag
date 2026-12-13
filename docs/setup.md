@@ -1,0 +1,150 @@
+# Setup
+
+## Install
+
+nag needs Python 3.11 or newer on Linux or macOS. Install it with
+[uv](https://docs.astral.sh/uv/) (or `pipx`):
+
+```sh
+uv tool install "nag[board] @ git+https://github.com/danielsannn84/nag"
+```
+
+This gives you two commands: `nag`, and `nag-hook` (used by the Claude Code and Codex
+hooks below). The `[board]` part adds [Textual](https://textual.textualize.io/) for
+`nag board`. Leave it out if you only want the command line.
+
+To update: `uv tool upgrade nag`.
+
+## Your name
+
+Agents read things like "Sam replied on this nag", so tell nag your name once:
+
+```sh
+nag name "Sam"
+```
+
+It is saved in `~/.config/nag/config.toml`. Without a name, agents read "the user".
+
+## Tell your agents about nag
+
+Add a line like this to the instructions your agents always read (`AGENTS.md`,
+`CLAUDE.md` or your tool's equivalent):
+
+```markdown
+When you are stuck waiting on me to do, check, decide or approve something, use nag:
+read `nag guide` once before your first one.
+```
+
+`nag guide` holds the full rules for agents, so this one line is enough. See
+[agents.md](agents.md) for more.
+
+## Claude Code
+
+1. **Let Claude run `nag` without asking.** In `~/.claude/settings.json`, under
+   `permissions.allow`, add `"Bash(nag:*)"`.
+2. **Add the hook**, so a chat is told of your answer inside its own turn. In the same
+   file, under `hooks`, add `nag-hook` on three events:
+
+   ```json
+   {
+     "hooks": {
+       "PostToolUse": [{ "hooks": [{ "type": "command", "command": "nag-hook", "timeout": 2 }] }],
+       "Stop": [{ "hooks": [{ "type": "command", "command": "nag-hook", "timeout": 2 }] }],
+       "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "nag-hook", "timeout": 2 }] }]
+     }
+   }
+   ```
+
+   If you already have hooks on these events, add a new group beside them. If Claude
+   Code cannot find `nag-hook`, use its full path (`command -v nag-hook`).
+
+An idle Claude chat is also woken through Claude Code's own inbox socket, if your
+version has one. Nothing needs setting up for that.
+
+## Codex
+
+1. **Add the hook** in `~/.codex/hooks.json`, on the same three events:
+
+   ```json
+   {
+     "hooks": {
+       "PostToolUse": [{ "hooks": [{ "type": "command", "command": "nag-hook", "timeout": 2 }] }],
+       "Stop": [{ "hooks": [{ "type": "command", "command": "nag-hook", "timeout": 2 }] }],
+       "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "nag-hook", "timeout": 2 }] }]
+     }
+   }
+   ```
+
+2. **Trust it.** Codex skips a new hook until you trust it: open `/hooks` in Codex and
+   trust each `nag-hook` entry.
+
+An idle Codex chat is woken with `codex queue`. nag looks for the Codex program in
+`~/.local/bin/codex`, then on your `PATH`. Set `NAG_CODEX_BIN` if yours is elsewhere.
+
+## OpenCode
+
+Nothing to install: nag recognises an OpenCode chat by its session, and tells it through
+OpenCode's own message queue, busy or idle. Make sure the agent may run `nag` (OpenCode's
+`permission.bash` settings), and that `opencode` is in `~/.opencode/bin` or on your
+`PATH` (or set `NAG_OPENCODE_BIN`).
+
+## Any other agent
+
+Any agent that can run a shell command can use nag. It will not be told of your answer
+by itself, so it reads it with `nag inbox --id N`.
+
+## Notifications (optional)
+
+- **Herdr.** When nag runs inside the [Herdr](https://herdr.dev) terminal workspace, a
+  new nag shows a Herdr pop-up. Pop-ups cannot be clicked, so they say how to open the
+  board: `open it with: nag board`. If you bind the board to a key, say so instead, in
+  `~/.config/nag/config.toml`:
+
+  ```toml
+  board_hint = "Ctrl+B then A to open"
+  ```
+
+  To open the board from a Herdr key, either install the Herdr plugin from this
+  repository and bind its action:
+
+  ```sh
+  herdr plugin install danielsannn84/nag
+  ```
+
+  ```toml
+  [[keys.command]]
+  key = "prefix+a"
+  type = "plugin_action"
+  command = "danielsannn84.nag.open-board"
+  description = "nag board"
+  ```
+
+  or, without the plugin, run the board as a pop-up command:
+
+  ```toml
+  [[keys.command]]
+  key = "prefix+a"
+  type = "popup"
+  command = "nag board"
+  description = "nag board"
+  width = "90%"
+  height = "90%"
+  ```
+
+  Herdr's pop-ups may run without your shell's `PATH`; if so, use the full path from
+  `command -v nag`. The plugin looks in `~/.local/bin` first for this reason. The
+  plugin only opens the board: install nag itself as above.
+- **Phone.** If `moshi-hook` (from the Moshi terminal app) is installed, each new nag is
+  also sent to your phone. Set `NAG_MOSHI_BIN` to use another program with the same
+  arguments.
+
+## Settings
+
+| Setting | Variable | Config file key | Default |
+| --- | --- | --- | --- |
+| Your name | `NAG_OWNER` | `owner` | `the user` |
+| Board hint on pop-ups | `NAG_BOARD_HINT` | `board_hint` | `open it with: nag board` |
+| Where nags are kept | `NAG_HOME` | | `~/.local/state/nag` |
+| Config file | `NAG_CONFIG` | | `~/.config/nag/config.toml` |
+| Programs | `NAG_CODEX_BIN`, `NAG_OPENCODE_BIN`, `NAG_HERDR_BIN`, `NAG_MOSHI_BIN` | | found automatically |
+| Notification time limit (seconds) | `NAG_NOTIFY_TIMEOUT` | | `5` |

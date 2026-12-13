@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nag"
+version = "0.1.0"
+description = "Things your coding agents are waiting on you for: one board, answers sent back into the asking chat."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Daniel Cooper" }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["ai-agents", "claude-code", "codex", "opencode", "herdr", "human-in-the-loop", "cli"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development",
+]
+
+[project.optional-dependencies]
+board = ["textual>=8"]
+
+[project.scripts]
+nag = "nag.cli:main"
+nag-hook = "nag.hook:main"
+
+[project.urls]
+Homepage = "https://github.com/danielsannn84/nag"
+Issues = "https://github.com/danielsannn84/nag/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nag"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+# Textual declares key bindings as class-level lists by design.
+ignore = ["RUF012"]
