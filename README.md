@@ -1,6 +1,6 @@
-# nag
+<h1 align="center"><img src="docs/assets/logo.svg" alt="nag" width="420"></h1>
 
-Things your coding agents are waiting on you for.
+<p align="center">Things your coding agents are waiting on you for.</p>
 
 When you run several AI coding agents at once (Claude Code, Codex, OpenCode), each one
 sooner or later needs you: to sign in somewhere, make a decision, look at a screen, or

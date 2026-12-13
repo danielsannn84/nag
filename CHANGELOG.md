@@ -4,6 +4,8 @@
 
 First public release.
 
+- A logo, an icon and a social preview image in `docs/assets/`, drawn by
+  `docs/assets/make_logo.py`.
 - `nag add`, `list`, `show`, `done`, `decline`, `ask`, `reply`, `settle`, `cancel`,
   `inbox`, `pending`, `board`, `guide` and `name`.
 - Three kinds of nag: `do`, `check` and `approve` (an exact phrase).
