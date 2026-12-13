@@ -2,18 +2,26 @@
 
 ## Install
 
-nag needs Python 3.11 or newer on Linux or macOS. Install it with
-[uv](https://docs.astral.sh/uv/) (or `pipx`):
+nag runs on Linux and macOS. With [Homebrew](https://brew.sh):
+
+```sh
+brew install danielsannn84/tap/nag
+```
+
+To update: `brew upgrade nag`.
+
+Or with [uv](https://docs.astral.sh/uv/) (or `pipx`), which needs Python 3.11 or newer:
 
 ```sh
 uv tool install "nag[board] @ git+https://github.com/danielsannn84/nag"
 ```
 
-This gives you two commands: `nag`, and `nag-hook` (used by the Claude Code and Codex
-hooks below). The `[board]` part adds [Textual](https://textual.textualize.io/) for
-`nag board`. Leave it out if you only want the command line.
+To update: `uv tool upgrade nag`. The `[board]` part adds
+[Textual](https://textual.textualize.io/) for `nag board`. Leave it out if you only want
+the command line (Homebrew always includes it).
 
-To update: `uv tool upgrade nag`.
+Either way you get two commands: `nag`, and `nag-hook` (used by the Claude Code and
+Codex hooks below).
 
 ## Your name
 

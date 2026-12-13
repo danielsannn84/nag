@@ -4,6 +4,8 @@
 
 First public release.
 
+- Install with Homebrew (`brew install danielsannn84/tap/nag`) or uv. Tested on Linux and
+  macOS.
 - nag's look in one place, `src/nag/brand.py`: the shell-prompt logo `~ $ nag█` and its
   colours. The terminal banner, the board's default `nag` theme and the logo files all
   use it. The `nag` theme sits on your terminal's own background, so the board matches

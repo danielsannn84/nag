@@ -34,10 +34,21 @@ And from the terminal: an agent asks, you answer, the agent reads your answer.
 
 ## Quick start
 
-Needs Python 3.11 or newer, on Linux or macOS. With [uv](https://docs.astral.sh/uv/):
+On macOS or Linux with [Homebrew](https://brew.sh):
+
+```sh
+brew install danielsannn84/tap/nag
+```
+
+Or with [uv](https://docs.astral.sh/uv/) (Python 3.11 or newer):
 
 ```sh
 uv tool install "nag[board] @ git+https://github.com/danielsannn84/nag"
+```
+
+Then:
+
+```sh
 nag name "Sam"        # the name agents use for you
 nag setup-prompt      # paste what this prints into your AI agent
 ```
