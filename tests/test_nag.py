@@ -1028,6 +1028,15 @@ class NagTest(unittest.TestCase):
         self.assertTrue(all(len(line) <= 42 for line in out[1:] if "psst" not in line))
         self.assertNotIn("█", self.nag("guide").stdout, "agents reading the guide get no banner")
 
+    def test_status_is_one_line_and_empty_when_nothing_waits(self):
+        self.assertEqual(self.nag("status").stdout, "")
+        self.nag("add", "First")
+        self.nag("add", "Second", "--another")
+        self.assertEqual(self.nag("status").stdout, "nag: 2 waiting\n")
+        self.nag("done", "1")
+        self.nag("done", "2")
+        self.assertEqual(self.nag("status").stdout, "")
+
     def test_nag_suggests_setting_a_name_until_one_is_set(self):
         tip = 'Tip: tell agents your name with: nag name "Your name"'
         self.assertIn(tip, self.nag(env={"NAG_OWNER": ""}).stdout)

@@ -17,7 +17,7 @@ And from the terminal: an agent asks, you answer, the agent reads your answer.
 
 <p align="center"><img src="docs/assets/terminal.png" alt="A terminal session: an agent adds an approve nag, the person approves it by typing the phrase, and the agent reads the answer with nag inbox" width="820"></p>
 
-## What makes it different
+## Features
 
 - **Answers go back to the chat that asked.** Nothing is typed into a terminal. Each
   tool is told through its own route: a hook inside the chat's turn (Claude Code and

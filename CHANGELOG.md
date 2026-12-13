@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- `nag status`: one line for a status bar, such as Herdr's tab bar (`nag: 2 waiting`, or
+  nothing when nothing is waiting).
+- The README's "What makes it different" section is now "Features".
+
 ## 0.1.1
 
 - Setting your name is part of setup: `nag setup-prompt` has the agent ask for it, and

@@ -37,6 +37,7 @@ Things your agents are waiting on you for.
         ("nag done 5 [words]", "answer nag 5 (check: ok / wrong: …)"), ("nag decline 5 [why]", "say no to nag 5"),
         ("nag ask 5 words", "reply on nag 5 (terminal form of Reply); not an answer"),
         ("nag list --all", "include answered nags"), ('nag name "Sam"', "the name agents call you"),
+        ("nag status", "one line for a status bar: how many are waiting"),
         ("nag setup-prompt", "a prompt that has your AI agent set nag up")], 22)}
 
 # For agents

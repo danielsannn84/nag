@@ -116,6 +116,13 @@ def row(item):
     return f"  #{item['id']:<4} {tag}{item['title']}  ({who}{item['project']} · {age(item['created_at'])} ago)"
 
 
+def cmd_status(_args):
+    """One short line for a status bar, such as Herdr's tab bar: nothing when nothing is waiting."""
+    waiting = waiting_count()
+    if waiting:
+        print(f"nag: {waiting} waiting")
+
+
 def cmd_list(args):
     items = list(reversed(all_nags()))
     waiting = [item for item in items if item["status"] == "open"]
@@ -342,6 +349,7 @@ def build_parser():
     inbox.add_argument("--id", type=nag_id)
     inbox.set_defaults(func=cmd_inbox)
     sub.add_parser("pending", usage="nag pending").set_defaults(func=cmd_pending)
+    sub.add_parser("status", usage="nag status").set_defaults(func=cmd_status)
     sub.add_parser("board", usage="nag board").set_defaults(func=cmd_board)
     name = sub.add_parser("name", usage='nag name ["Sam"]')
     name.add_argument("name", nargs="*")

@@ -158,6 +158,20 @@ by itself, so it reads it with `nag inbox --id N`.
   Herdr's pop-ups may run without your shell's `PATH`; if so, use the full path from
   `command -v nag`. The plugin looks in `~/.local/bin` first for this reason. The
   plugin only opens the board: install nag itself as above.
+
+  To see how many nags are waiting at all times, add `nag status` to the status area at
+  the right of Herdr's tab bar. It shows `nag: 2 waiting`, and disappears when nothing
+  is waiting:
+
+  ```toml
+  [ui]
+  tab_bar_right = [
+    { type = "command", command = "nag status", interval_seconds = 5, timeout_seconds = 2 },
+  ]
+  ```
+
+  If you already have a `tab_bar_right` list, add the entry to it. As with pop-ups, use
+  the full path from `command -v nag` if Herdr does not find it.
 - **Phone.** If `moshi-hook` (from the Moshi terminal app) is installed, each new nag is
   also sent to your phone. Set `NAG_MOSHI_BIN` to use another program with the same
   arguments.
