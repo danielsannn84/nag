@@ -90,13 +90,20 @@ async def board_svg():
     app = board.NagBoard()
     async with app.run_test(size=(96, 30)) as pilot:
         await pilot.pause(0.5)
+        # The nag theme follows the terminal's own background, which a picture does not have:
+        # show it on the brand screen colour instead.
+        from dataclasses import replace
+
+        from nag.brand import SCREEN
+        app.register_theme(replace(app.get_theme("nag"), name="nag-picture", background=SCREEN, surface=SCREEN))
+        app.theme = "nag-picture"
+        await pilot.pause()
         return app.export_screenshot(title="nag board")
 
 
-def terminal_svg():
-    from rich.console import Console
+def brand_terminal():
+    """A terminal in nag's colours, for pictures of what a real terminal would show."""
     from rich.terminal_theme import TerminalTheme
-    from rich.text import Text
 
     from nag.brand import AMBER, GREEN, RED, SCREEN, TEXT
 
@@ -104,7 +111,14 @@ def terminal_svg():
         return tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
 
     normal = [rgb(SCREEN), rgb(RED), rgb(GREEN), rgb(AMBER), (90, 140, 255), (200, 120, 255), rgb(GREEN), rgb(TEXT)]
-    theme = TerminalTheme(rgb(SCREEN), rgb(TEXT), normal, normal)
+    return TerminalTheme(rgb(SCREEN), rgb(TEXT), normal, normal)
+
+
+def terminal_svg():
+    from rich.console import Console
+    from rich.text import Text
+
+    theme = brand_terminal()
     console = Console(record=True, width=96, file=io.StringIO(), force_terminal=True, color_system="256")
     prompt = "\x1b[1;38;5;83m~\x1b[0m \x1b[38;5;214m$\x1b[0m "
     session = [

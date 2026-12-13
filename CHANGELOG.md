@@ -6,7 +6,8 @@ First public release.
 
 - nag's look in one place, `src/nag/brand.py`: the shell-prompt logo `~ $ nag█` and its
   colours. The terminal banner, the board's default `nag` theme and the logo files all
-  use it.
+  use it. The `nag` theme sits on your terminal's own background, so the board matches
+  your terminal.
 - A logo, an icon and a social preview image in `docs/assets/`, drawn by
   `docs/assets/make_logo.py`, and README screenshots taken from made-up nags by
   `docs/assets/make_screenshots.py`.

@@ -58,12 +58,15 @@ class BoardTest(unittest.TestCase):
         return next(c for c in app.query(board.Card) if c.item["id"] == n)
 
     def test_0_board_opens_in_the_nag_theme(self):
-        from nag.brand import AMBER, SCREEN
+        from nag.brand import AMBER
 
         async def script(app, pilot):
             self.assertEqual(app.theme, "nag")
             self.assertEqual(app.current_theme.primary, AMBER)
-            self.assertEqual(app.current_theme.background, SCREEN)
+            # The terminal's own background, so the board matches the terminal it runs in.
+            self.assertEqual(app.current_theme.background, "ansi_default")
+            self.assertTrue(app.ansi_color)
+            self.assertEqual((Path(TMP) / "theme").read_text(), "nag")
         self.run_board(script)
 
     def test_1_cards_and_counts(self):

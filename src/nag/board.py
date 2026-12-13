@@ -37,7 +37,7 @@ from .answers import (
     turn_words,
     unreplied,
 )
-from .brand import AMBER, GREEN, PANEL, RED, SCREEN, SURFACE, TEXT
+from .brand import AMBER, GREEN, PANEL, RED, TEXT
 from .config import HOME
 from .guide import ART, HELP
 from .store import all_nags, load
@@ -334,19 +334,26 @@ class NagBoard(App):
     .card .turn.yours { color: $warning; }
     .card .msg.agent { color: $accent; }
     .card .answer, .card.empty .title { color: $success; }
+    /* The nag theme follows the terminal's colours (ANSI mode), where Textual draws buttons as
+       plain text. Keep them filled, so each card's buttons stand out. */
+    Button:ansi.-primary { background: $primary; color: auto 90%; }
+    Button:ansi.-success { background: $success; color: auto 90%; }
+    Button:ansi.-error { background: $error; color: auto 90%; }
+    Button:ansi.-default { background: $panel; color: $foreground; }
+    Button:ansi:hover { tint: $foreground 15%; }
     .card.declined .answer { color: $error; }
     .card .buttons { height: auto; margin: 1 0 0 0; }
     .card .buttons Button { margin: 0 1 0 0; width: auto; min-width: 10; }
     .narrow .card .buttons { layout: grid; grid-size: 2; grid-rows: auto; grid-gutter: 0 1; }
     .narrow .card .buttons Button { width: 100%; margin: 0; }
     AnswerScreen, ReadScreen { align: center middle; }
-    #dialog { width: 80%; max-width: 100; height: auto; border: round $warning; padding: 1 2; background: $surface; }
+    #dialog { width: 80%; max-width: 100; height: auto; border: round $warning; padding: 1 2; background: $panel; }
     #dialog-title { text-style: bold; margin: 0 0 1 0; }
     #dialog-question { color: $warning; margin: 0 0 1 0; }
     #answer { height: auto; min-height: 3; max-height: 10; }
     .dialog-buttons { height: auto; margin: 1 0 0 0; }
     .dialog-buttons Button { margin: 0 1 0 0; }
-    #read { width: 90%; height: 90%; border: round $accent; padding: 0 1; background: $surface; }
+    #read { width: 90%; height: 90%; border: round $accent; padding: 0 1; background: $panel; }
     #read-body { height: 1fr; }
     #logo { margin: 1 0; }
     """
@@ -372,7 +379,7 @@ class NagBoard(App):
     async def on_mount(self):
         self.register_theme(Theme(
             name=THEME, primary=AMBER, secondary=GREEN, accent=GREEN, warning=AMBER, success=GREEN, error=RED,
-            foreground=TEXT, background=SCREEN, surface=SURFACE, panel=PANEL, dark=True))
+            foreground=TEXT, background="ansi_default", surface="ansi_default", panel=PANEL, dark=True))
         try:
             self.theme = THEME_FILE.read_text().strip()
         except (OSError, InvalidThemeError):  # no saved theme, or one this Textual does not know
@@ -381,6 +388,8 @@ class NagBoard(App):
         self.set_interval(2, self.tick)
 
     def watch_theme(self, theme):
+        # The nag theme sits on the terminal's own background, so the board matches the terminal.
+        self.ansi_color = theme == THEME
         try:
             THEME_FILE.parent.mkdir(parents=True, exist_ok=True)
             THEME_FILE.write_text(theme)
