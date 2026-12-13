@@ -57,6 +57,15 @@ class BoardTest(unittest.TestCase):
     def card(self, app, n):
         return next(c for c in app.query(board.Card) if c.item["id"] == n)
 
+    def test_0_board_opens_in_the_nag_theme(self):
+        from nag.brand import AMBER, SCREEN
+
+        async def script(app, pilot):
+            self.assertEqual(app.theme, "nag")
+            self.assertEqual(app.current_theme.primary, AMBER)
+            self.assertEqual(app.current_theme.background, SCREEN)
+        self.run_board(script)
+
     def test_1_cards_and_counts(self):
         async def script(app, pilot):
             self.assertEqual(len(app.query(board.Card)), 4)

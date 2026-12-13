@@ -20,6 +20,7 @@ try:
     from textual.css.query import NoMatches
     from textual.message import Message
     from textual.screen import ModalScreen
+    from textual.theme import Theme
     from textual.widgets import Button, Footer, Input, Static, TextArea
 except ImportError:
     sys.exit(3)  # nag board then explains how to reinstall the toolkit
@@ -36,6 +37,7 @@ from .answers import (
     turn_words,
     unreplied,
 )
+from .brand import AMBER, GREEN, PANEL, RED, SCREEN, SURFACE, TEXT
 from .config import HOME
 from .guide import ART, HELP
 from .store import all_nags, load
@@ -45,8 +47,9 @@ from .wake import wake_words
 
 THEME_FILE = HOME / "theme"
 CARD_CLASS = {"amber": "waiting", "green": "done", "red": "declined"}
-STYLE = {"heading": "bold magenta", "amber": "bold yellow", "green": "bold green", "red": "bold red",
-         "cyan": "cyan"}
+STYLE = {"heading": f"bold {AMBER}", "amber": f"bold {AMBER}", "green": f"bold {GREEN}", "red": f"bold {RED}",
+         "command": GREEN, "prompt": f"bold {GREEN}", "text": f"bold {TEXT}", "muted": "dim"}
+THEME = "nag"  # the default theme, from brand.py; Ctrl+P picks another, which is remembered
 
 NOTE = "Note for the agent (optional). Enter sends. Never passwords or codes."
 
@@ -86,6 +89,16 @@ def buttons_for(item):
     main = {"check": [("Looks right", "ok", "success")],
             "approve": [("Approve…", "approve", "primary")]}.get(kind, [("Done", "done", "success")])
     return [*main, ("Reply", "reply", "default"), ("Decline", "decline", "error"), ("Details", "details", "default")]
+
+
+def styled_lines(lines):
+    """[(text, style)] lines as Rich text."""
+    text = Text()
+    for line in lines:
+        for part, style in line:
+            text.append(part, STYLE.get(style, ""))
+        text.append("\n")
+    return text
 
 
 def markup_text(markup):
@@ -187,7 +200,7 @@ class ReadScreen(ModalScreen):
         with Vertical(id="read"):
             with VerticalScroll(id="read-body"):
                 if self.logo:
-                    yield Static(ART, id="logo", markup=False)
+                    yield Static(styled_lines(ART), id="logo")
                 yield Static(markup_text(self.body))
             if self.buttons:
                 with Horizontal(classes="dialog-buttons"):
@@ -335,7 +348,7 @@ class NagBoard(App):
     .dialog-buttons Button { margin: 0 1 0 0; }
     #read { width: 90%; height: 90%; border: round $accent; padding: 0 1; background: $surface; }
     #read-body { height: 1fr; }
-    #logo { color: $accent; text-style: bold; margin: 1 0; }
+    #logo { margin: 1 0; }
     """
     BINDINGS = [
         Binding("q,escape", "quit", "Close"),
@@ -357,10 +370,13 @@ class NagBoard(App):
         yield Footer()
 
     async def on_mount(self):
+        self.register_theme(Theme(
+            name=THEME, primary=AMBER, secondary=GREEN, accent=GREEN, warning=AMBER, success=GREEN, error=RED,
+            foreground=TEXT, background=SCREEN, surface=SURFACE, panel=PANEL, dark=True))
         try:
             self.theme = THEME_FILE.read_text().strip()
         except (OSError, InvalidThemeError):  # no saved theme, or one this Textual does not know
-            self.theme = "catppuccin-mocha"
+            self.theme = THEME
         await self.reload(force=True)
         self.set_interval(2, self.tick)
 

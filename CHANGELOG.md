@@ -4,8 +4,12 @@
 
 First public release.
 
+- nag's look in one place, `src/nag/brand.py`: the shell-prompt logo `~ $ nag█` and its
+  colours. The terminal banner, the board's default `nag` theme and the logo files all
+  use it.
 - A logo, an icon and a social preview image in `docs/assets/`, drawn by
-  `docs/assets/make_logo.py`.
+  `docs/assets/make_logo.py`, and README screenshots taken from made-up nags by
+  `docs/assets/make_screenshots.py`.
 - `nag add`, `list`, `show`, `done`, `decline`, `ask`, `reply`, `settle`, `cancel`,
   `inbox`, `pending`, `board`, `guide`, `name` and `setup-prompt`.
 - `nag setup-prompt`: a prompt to paste into your AI agent, which adds the nag

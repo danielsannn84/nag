@@ -1,5 +1,6 @@
 """Help for the person (`nag --help`) and the guide for agents (`nag guide`)."""
 
+from .brand import banner
 from .config import OWNER, OWNER_START
 
 
@@ -9,14 +10,7 @@ def _speech(name):
     return f"{words:<17}"
 
 
-ART = rf"""
- _ __   __ _  __ _       __________________
-| '_ \ / _` |/ _` |     | {_speech(OWNER)}|
-| | | | (_| | (_| |     |____  ____________|
-|_| |_|\__,_|\__, |    [o_o] /
-             |___/     /|_|\
-                        / \
-""".strip("\n")
+ART = banner(_speech(OWNER).strip())  # the logo, with nag's "psst..." to the person beside it
 
 
 def table(rows, width):

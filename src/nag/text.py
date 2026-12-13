@@ -66,7 +66,7 @@ def describe(item, for_agent=False):
     if conversation(item):
         lines += ["", "# Conversation"]
         for message in conversation(item):
-            colour = "%cyan " if message.get("by") == "agent" else ""
+            colour = "%command " if message.get("by") == "agent" else ""
             lines.append(f"{colour}  {speaker(message, for_agent)} ({age(message.get('at'))} ago): "
                          f"{plain(message.get('text'))}")
     if item["status"] == "open" and for_agent:
@@ -85,7 +85,9 @@ def describe(item, for_agent=False):
     return "\n".join(lines)
 
 
-ANSI = {"amber": "33", "green": "32", "red": "31", "cyan": "36", "heading": "1;35"}
+# 256-colour codes closest to brand.py: amber 214 (#FFAF00), green 83 (#5FFF5F), cream 230.
+ANSI = {"amber": "38;5;214", "green": "38;5;83", "red": "31", "command": "38;5;83", "heading": "1;38;5;214",
+        "prompt": "1;38;5;83", "text": "1;38;5;230", "muted": "2"}
 
 
 def paint(text, colour):
@@ -101,14 +103,14 @@ def parse_line(line):
         return [(line[2:], "heading")]
     if coloured:
         return [(line[coloured.end():].replace("`", ""), coloured.group(1))]
-    return [(part, "cyan" if index % 2 else "") for index, part in enumerate(line.split("`")) if part]
+    return [(part, "command" if index % 2 else "") for index, part in enumerate(line.split("`")) if part]
 
 
 def render(markup, logo=False):
     """Markup to terminal text, with colour only when printing to a terminal."""
     lines = []
     if logo and sys.stdout.isatty():
-        lines += [paint(line, "heading") for line in ART.splitlines()] + [""]
+        lines += ["".join(paint(text, style) if style else text for text, style in line) for line in ART] + [""]
     for line in markup.splitlines():
         lines.append("".join(paint(text, style) if style else text for text, style in parse_line(line)))
     return "\n".join(lines) + "\n"

@@ -11,11 +11,11 @@ With nag, the agent runs `nag add` instead. You get one board of everything wait
 you, across every chat. When you answer, the chat that asked is told, whether it is
 busy or idle, and it carries on.
 
-```
-nag — 2 waiting on you
-  #13   [approve] Deploy release 2.4  (codex · web · 1m ago)
-  #12   Sign in to the cloud console  (claude · api · 4m ago)
-```
+<p align="center"><img src="docs/assets/board.png" alt="The nag board: three cards waiting on you, from Claude Code, OpenCode and Codex, each with Approve or Done, Reply, Decline and Details buttons" width="820"></p>
+
+And from the terminal: an agent asks, you answer, the agent reads your answer.
+
+<p align="center"><img src="docs/assets/terminal.png" alt="A terminal session: an agent adds an approve nag, the person approves it by typing the phrase, and the agent reads the answer with nag inbox" width="820"></p>
 
 ## What makes it different
 

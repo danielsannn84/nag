@@ -40,9 +40,11 @@ or your agents.
 | `src/nag/text.py`, `guide.py` | Screen text, help and the agent guide |
 | `src/nag/cli.py` | The command line |
 | `src/nag/board.py` | The board (Textual) |
+| `src/nag/brand.py` | nag's look: the logo and its colours |
 | `tests/` | Unit tests |
 | `probes/` | Live checks against the real agent tools |
 | `herdr-plugin.toml`, `herdr/` | The optional Herdr plugin (opens the board) |
+| `docs/assets/` | Logo, icon, social preview and screenshots, and the scripts that draw them |
 
 ## Live probes
 
@@ -63,3 +65,18 @@ The Claude probes sign in with your Claude config folder (`CLAUDE_CONFIG_DIR`, d
 
 nag's text is read by people and by agents. Keep it plain and short, and keep the rule
 that a reply can never read like an answer.
+
+## Look and screenshots
+
+nag's colours and its logo live in `src/nag/brand.py`. Change them there: the terminal
+banner, the board's `nag` theme and the logo files all follow. After a change, redraw
+the files in `docs/assets/`:
+
+```sh
+python3 docs/assets/make_logo.py docs/assets
+uv run --extra board python docs/assets/make_screenshots.py docs/assets
+```
+
+The screenshots use made-up nags in a throwaway folder; your own nags are never shown.
+The PNGs in `docs/assets/` are the SVGs rendered at twice the size (any browser can do
+it), since GitHub cannot load the fonts inside an SVG.
