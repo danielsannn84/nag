@@ -284,6 +284,11 @@ def cmd_name(args):
     print(f'Agents now call you "{name}" (saved in {CONFIG_FILE}).')
 
 
+def cmd_setup(args):
+    from .setup import run
+    run(yes=args.yes, project=args.project, undo=args.undo, name=" ".join((args.name or "").split()) or None)
+
+
 # ---------- command line ----------
 
 def nag_id(text):
@@ -350,6 +355,14 @@ def build_parser():
     inbox.set_defaults(func=cmd_inbox)
     sub.add_parser("pending", usage="nag pending").set_defaults(func=cmd_pending)
     sub.add_parser("status", usage="nag status").set_defaults(func=cmd_status)
+    setup = sub.add_parser("setup", usage="nag setup [--project] [--undo] [--yes] [--name NAME]",
+                           description="Set your name and connect your agent tools, asking before each change.")
+    setup.add_argument("--project", action="store_true",
+                       help="put the instructions in this folder's AGENTS.md or CLAUDE.md, not each tool's own file")
+    setup.add_argument("--undo", action="store_true", help="take out what nag setup added")
+    setup.add_argument("--yes", action="store_true", help="answer yes to every question")
+    setup.add_argument("--name", help="the name agents use for you")
+    setup.set_defaults(func=cmd_setup)
     sub.add_parser("board", usage="nag board").set_defaults(func=cmd_board)
     name = sub.add_parser("name", usage='nag name ["Sam"]')
     name.add_argument("name", nargs="*")

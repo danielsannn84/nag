@@ -53,14 +53,15 @@ uv tool install "nag[board] @ git+https://github.com/danielsannn84/nag"
 Then:
 
 ```sh
-nag name "Sam"        # the name agents use for you
-nag setup-prompt      # paste what this prints into your AI agent
+nag setup             # your name, then connects Claude Code, Codex and OpenCode
 ```
 
-The agent you paste it into adds the nag instructions to your `AGENTS.md` or
-`CLAUDE.md`, connects Claude Code, Codex or OpenCode, shows you each change before
-saving it, and ends with a test nag for you to answer. To do it by hand instead:
-[docs/setup.md](docs/setup.md).
+It asks your name, finds the agent tools on your computer, shows each change and asks
+before making it, and backs up every file first. The nag instructions go in each
+tool's own instructions file, which it reads in every project. `nag setup --undo`
+takes it all out again; `nag setup --project` sets up only the folder you are in.
+For an unusual setup, `nag setup-prompt` prints a prompt that has your AI agent do
+it instead. By hand: [docs/setup.md](docs/setup.md).
 
 Answer from the board, or from any terminal:
 

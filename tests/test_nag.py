@@ -1038,12 +1038,122 @@ class NagTest(unittest.TestCase):
         self.assertEqual(self.nag("status").stdout, "")
 
     def test_nag_suggests_setting_a_name_until_one_is_set(self):
-        tip = 'Tip: tell agents your name with: nag name "Your name"'
+        tip = "Tip: set your name and connect your agents with: nag setup"
         self.assertIn(tip, self.nag(env={"NAG_OWNER": ""}).stdout)
         self.assertNotIn(tip, self.nag().stdout)
         self.nag("name", "Alex", env={"NAG_OWNER": ""})
         self.assertNotIn(tip, self.nag(env={"NAG_OWNER": ""}).stdout)
         self.assertIn('ask me what name agents', self.nag("setup-prompt").stdout)
+
+    def setup_home(self, claude=True, codex=True, opencode=True):
+        """A home folder with the given agent tools in it, and no agent programs on the PATH."""
+        home = Path(self.tmp.name) / "person"
+        for wanted, folder in ((claude, ".claude"), (codex, ".codex"), (opencode, ".config/opencode")):
+            if wanted:
+                (home / folder).mkdir(parents=True, exist_ok=True)
+        home.mkdir(exist_ok=True)
+        self.env = {k: v for k, v in self.env.items() if k not in ("CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME")}
+        self.env.update(HOME=str(home), PATH=os.path.dirname(sys.executable) + ":/usr/bin:/bin",
+                        NAG_CONFIG=str(home / ".config/nag/config.toml"), NAG_OWNER="")
+        return home
+
+    def setup(self, *args, answers="", cwd=None):
+        result = subprocess.run([*NAG, "setup", *args], input=answers, capture_output=True, text=True,
+                                env=self.env, cwd=cwd or self.tmp.name, timeout=30, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_setup_connects_each_tool_once_and_undo_takes_it_out(self):
+        home = self.setup_home()
+        claude_md, settings = home / ".claude/CLAUDE.md", home / ".claude/settings.json"
+        hooks, opencode = home / ".codex/hooks.json", home / ".config/opencode/opencode.json"
+        claude_md.write_text("# My rules\n\nBe kind.\n")
+        mine = {"permissions": {"allow": ["Bash(git:*)"]},
+                "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "my-hook"}]}]}}
+        settings.write_text(json.dumps(mine))
+        hooks.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "codex-hook"}]}]}}))
+        opencode.write_text(json.dumps({"permission": {"bash": {"*": "ask"}}}))
+        before = {path: path.read_text() for path in (claude_md, settings, hooks, opencode)}
+
+        out = self.setup(answers="Alex\ny\ny\ny\n")
+        self.assertIn('Saved: agents call you "Alex"', out)
+        self.assertIn("open /hooks and trust", out)
+        self.assertIn('owner = "Alex"', (home / ".config/nag/config.toml").read_text())
+        for path in (claude_md, home / ".codex/AGENTS.md", home / ".config/opencode/AGENTS.md"):
+            self.assertIn("## Asking me for things (nag)", path.read_text())
+        self.assertTrue(claude_md.read_text().startswith("# My rules\n\nBe kind.\n\n<!-- nag:start -->"))
+        claude = json.loads(settings.read_text())
+        self.assertEqual(claude["permissions"]["allow"], ["Bash(git:*)", "Bash(nag:*)"])
+        for data in (claude, json.loads(hooks.read_text())):
+            for event in ("PostToolUse", "Stop", "UserPromptSubmit"):
+                # nag-hook's full path when it is on the PATH, as agent tools may not have that PATH.
+                self.assertTrue(data["hooks"][event][-1]["hooks"][0]["command"].endswith("nag-hook"))
+        # Existing hooks keep their place: Codex trusts each hook by its position.
+        self.assertEqual(claude["hooks"]["Stop"][0]["hooks"][0]["command"], "my-hook")
+        self.assertEqual(json.loads(hooks.read_text())["hooks"]["Stop"][0]["hooks"][0]["command"], "codex-hook")
+        self.assertEqual(json.loads(opencode.read_text())["permission"]["bash"],
+                         {"*": "ask", "nag": "allow", "nag *": "allow"})
+        backups = sorted(p.name.split(".nag-backup-")[0] for p in home.rglob("*.nag-backup-*"))
+        self.assertEqual(backups, ["CLAUDE.md", "hooks.json", "opencode.json", "settings.json"])
+        self.assertEqual(json.loads(next(home.rglob("settings.json.nag-backup-*")).read_text()), mine)
+
+        after = {path: path.read_text() for path in (claude_md, settings, hooks, opencode)}
+        self.assertEqual(self.setup(answers="\n").count("Already set up."), 3)
+        self.assertEqual({path: path.read_text() for path in after}, after)
+
+        out = self.setup("--undo", answers="y\ny\ny\n")
+        self.assertEqual(claude_md.read_text(), before[claude_md])
+        for path in (settings, hooks, opencode):
+            self.assertEqual(json.loads(path.read_text()), json.loads(before[path]))
+        self.assertNotIn("nag", (home / ".codex/AGENTS.md").read_text())
+
+    def test_setup_changes_nothing_without_a_yes(self):
+        home = self.setup_home(codex=False, opencode=False)
+        out = self.setup(answers="\nn\n")
+        self.assertIn("Skipped.", out)
+        self.assertIn("Not found on this computer: skipped.", out)
+        self.assertEqual(list(home.rglob("*.md")) + list(home.rglob("*.json")), [])
+        self.setup(answers="")  # no answers at all, as when nothing is typed: still no changes
+        self.assertEqual(list(home.rglob("*.json")), [])
+
+    def test_setup_leaves_a_hand_made_setup_alone(self):
+        home = self.setup_home(opencode=False)
+        (home / ".claude/CLAUDE.md").write_text("When stuck, add a nag.\n")
+        group = [{"hooks": [{"type": "command", "command": "python3 ~/scripts/nag-pending-hook.py"}]}]
+        settings = {"permissions": {"allow": ["Bash(nag add:*)"]},
+                    "hooks": {event: group for event in ("PostToolUse", "Stop", "UserPromptSubmit")}}
+        (home / ".claude/settings.json").write_text(json.dumps(settings))
+        (home / ".codex/hooks.json").write_text("{ // comments are not plain JSON\n}")
+        out = self.setup("--yes")
+        self.assertIn("~/.claude/CLAUDE.md already mentions nag: left as it is.", out)
+        self.assertIn("~/.codex/hooks.json could not be read as plain JSON", out)
+        self.assertEqual(json.loads((home / ".claude/settings.json").read_text()), settings)
+        self.assertEqual((home / ".claude/CLAUDE.md").read_text(), "When stuck, add a nag.\n")
+        self.assertIn("Bash(nag add:*)", out + json.dumps(settings))
+        out = self.setup("--undo", "--yes")
+        self.assertIn("mentions nag, but nag setup did not add it: left as it is.", out)
+        self.assertEqual((home / ".claude/CLAUDE.md").read_text(), "When stuck, add a nag.\n")
+
+    def test_setup_for_one_project_uses_that_folders_instructions(self):
+        self.setup_home()
+        project = Path(self.tmp.name) / "project"
+        project.mkdir()
+        (project / "CLAUDE.md").write_text("@AGENTS.md\n")
+        out = self.setup("--project", "--yes", "--name", "Robin", cwd=project)
+        self.assertIn("- add the nag block to", out)
+        self.assertEqual((project / "AGENTS.md").read_text().count("<!-- nag:start -->"), 1)
+        self.assertEqual((project / "CLAUDE.md").read_text(), "@AGENTS.md\n")
+        self.assertFalse((Path(self.env["HOME"]) / ".claude/CLAUDE.md").exists())
+        self.assertIn('owner = "Robin"', Path(self.env["NAG_CONFIG"]).read_text())
+
+    def test_versions_match(self):
+        import tomllib
+        root = SRC.parent
+        package = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+        plugin = tomllib.loads((root / "herdr-plugin.toml").read_text())["version"]
+        code = re.search(r'__version__ = "(.+)"', (SRC / "nag/__init__.py").read_text()).group(1)
+        self.assertEqual({package, plugin, code}, {package})
+        self.assertIn(f"## {package}", (root / "CHANGELOG.md").read_text())
 
     def test_setup_prompt_carries_the_agents_block_and_the_docs_match_it(self):
         out = self.nag("setup-prompt").stdout

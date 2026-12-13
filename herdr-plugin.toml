@@ -1,7 +1,7 @@
 # Herdr plugin: opens the nag board as a pop-up. nag itself is installed separately (see docs/setup.md).
 id = "danielsannn84.nag"
 name = "nag"
-version = "0.1.0"
+version = "0.2.0"
 min_herdr_version = "0.9.0"
 description = "Things your coding agents are waiting on you for: open the nag board"
 platforms = ["linux", "macos"]

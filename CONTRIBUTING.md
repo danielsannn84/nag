@@ -41,6 +41,7 @@ or your agents.
 | `src/nag/cli.py` | The command line |
 | `src/nag/board.py` | The board (Textual) |
 | `src/nag/brand.py` | nag's look: the logo and its colours |
+| `src/nag/setup.py` | `nag setup`: connects the agent tools, asking before each change |
 | `tests/` | Unit tests |
 | `probes/` | Live checks against the real agent tools |
 | `herdr-plugin.toml`, `herdr/` | The optional Herdr plugin (opens the board) |
@@ -80,3 +81,11 @@ uv run --extra board python docs/assets/make_screenshots.py docs/assets
 The screenshots use made-up nags in a throwaway folder; your own nags are never shown.
 The PNGs in `docs/assets/` are the SVGs rendered at twice the size (any browser can do
 it), since GitHub cannot load the fonts inside an SVG.
+
+## Releasing
+
+1. Set the new version in `pyproject.toml`, `src/nag/__init__.py` and
+   `herdr-plugin.toml` (a test checks they match), and add it to `CHANGELOG.md`.
+2. Push, wait for CI, then tag `vX.Y.Z` and make a GitHub release.
+3. In the Homebrew tap, point the formula at the new tag's tarball and its sha256
+   (and update its resources if the dependencies changed).

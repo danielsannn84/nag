@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- `nag setup`: asks your name, then connects Claude Code, Codex and OpenCode, asking
+  before each change and backing up each file. `--project` for one folder, `--undo` to
+  take it out again.
+- The Herdr plugin's version now follows nag's.
+
 ## 0.1.2
 
 - `nag status`: one line for a status bar, such as Herdr's tab bar (`nag: 2 waiting`, or

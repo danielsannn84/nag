@@ -23,27 +23,54 @@ the command line (Homebrew always includes it).
 Either way you get two commands: `nag`, and `nag-hook` (used by the Claude Code and
 Codex hooks below).
 
+## The quick way: nag setup
+
+```sh
+nag setup
+```
+
+It asks your name, then finds Claude Code, Codex and OpenCode on your computer and,
+for each one, lists the changes described on the rest of this page and asks before
+making them:
+
+- the nag instructions, added to the tool's own instructions file
+  (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`), which
+  it reads in every project, so every project gets nag, including new ones;
+- Claude Code: permission to run `nag`, and `nag-hook` on three events;
+- Codex: `nag-hook` on three events. Then open `/hooks` in Codex and trust them;
+- OpenCode: permission to run `nag`, only if its settings ask before every command.
+
+Each file is backed up next to itself first (`settings.json.nag-backup-…`). A file that
+already mentions nag is left alone, so running it again, or over a setup you made by
+hand, changes nothing. Existing hooks keep their places.
+
+- `nag setup --project`: put the instructions in the current folder's `AGENTS.md` (or
+  its `CLAUDE.md`, for Claude Code) instead, for one project only.
+- `nag setup --undo`: take out everything it added.
+- `nag setup --yes --name "Sam"`: no questions, for scripts.
+
+To test it, ask any agent to "send me a test nag" and answer it.
+
+### Or let your agent do it
+
+```sh
+nag setup-prompt
+```
+
+Paste what it prints into any AI coding agent. It makes the same changes, showing you
+each one first, and suits setups `nag setup` cannot handle, such as settings files with
+comments in them.
+
 ## Your name
 
-Agents read things like "Sam replied on this nag", so tell nag your name once:
+Agents read things like "Sam replied on this nag". `nag setup` asks for it; to change
+it later:
 
 ```sh
 nag name "Sam"
 ```
 
 It is saved in `~/.config/nag/config.toml`. Without a name, agents read "the user".
-
-## The quick way: let your agent do it
-
-```sh
-nag setup-prompt
-```
-
-Paste what it prints into any AI coding agent (Claude Code, Codex, OpenCode). It
-adds the instructions below to your agents' instructions file, makes the Claude Code
-and Codex changes described in the rest of this page, backs up each file and shows
-you the change before saving it, then sends you a test nag. The rest of this page is
-the same setup by hand.
 
 ## Tell your agents about nag
 

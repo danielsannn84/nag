@@ -37,6 +37,7 @@ Things your agents are waiting on you for.
         ("nag done 5 [words]", "answer nag 5 (check: ok / wrong: …)"), ("nag decline 5 [why]", "say no to nag 5"),
         ("nag ask 5 words", "reply on nag 5 (terminal form of Reply); not an answer"),
         ("nag list --all", "include answered nags"), ('nag name "Sam"', "the name agents call you"),
+        ("nag setup", "set your name and connect your agent tools"),
         ("nag status", "one line for a status bar: how many are waiting"),
         ("nag setup-prompt", "a prompt that has your AI agent set nag up")], 22)}
 
@@ -131,7 +132,8 @@ def _indent(text, spaces):
 SETUP_PROMPT = f"""\
 Please set up nag for me. nag is a command-line tool, already installed, that lets
 coding agents like you ask me to do, check or approve something, and tells you
-when I answer. Do these steps in order:
+when I answer. (`nag setup` does the same in the terminal; this prompt is for
+setups it cannot handle.) Do these steps in order:
 
 1. Run `nag guide` and read it, so you know how nag is used.
 

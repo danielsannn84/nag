@@ -29,7 +29,7 @@ HOW_TO_ANSWER = {
     "approve": "To approve, type exactly: `{phrase}`   (or decline it)\nOr in a terminal: `nag done {id} {phrase}`",
 }
 EMPTY_HINT = "New nags appear here. Press A to see answered ones."
-NAME_HINT = 'Tip: tell agents your name with: nag name "Your name"'
+NAME_HINT = "Tip: set your name and connect your agents with: nag setup"
 
 
 def plain(text):
