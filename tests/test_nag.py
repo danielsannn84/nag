@@ -447,6 +447,7 @@ class NagTest(unittest.TestCase):
                 "I need your go-ahead before I deploy.", "Waiting for your approval.",
                 "I am waiting on you for the sign-in.",
                 "The deploy needs you to sign in.", "I need you to run the migration.",
+                "Not done yet: I am waiting on you.", "Nothing changed. I am still waiting for your answer.",
                 "Once you've checked the page, I will merge.", "Once you\u2019ve looked, I will merge.",
                 "When you have looked at it, I will carry on.", "Shall I deploy it?"]
         for number, message in enumerate(asks):
@@ -459,6 +460,9 @@ class NagTest(unittest.TestCase):
                  "When you looked at it last week you liked it, so I kept it.", "I used your yesterday notes.",
                  "I can tell you that it works.", "Sam told me the colour; it is blue now.",
                  "Nothing here needs you now.", "The release still needs your yes on the day, as agreed.",
+                 "Your board is empty, so nothing is waiting on you.", "nag says: nothing waiting on you.",
+                 "Nothing is waiting for your answer now.", "The merge is no longer waiting on you.",
+                 "Nobody needs you to do anything.", "The review isn't waiting on you.",
                  "Done.\n\n```sh\necho 'let me know when it is live'\n```",
                  "I ran `please check` from the script.", "See https://example.com/please+check/let-me-know",
                  'Sam wrote "let me know when it is live" in the ticket; it is live now.',

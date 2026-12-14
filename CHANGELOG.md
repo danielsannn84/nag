@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2
+
+- The end-of-turn reminder no longer fires on a report that says the opposite of a
+  request, such as "nothing is waiting on you" or "it isn't waiting on you".
+
 ## 0.6.1
 
 - In Claude Code the end-of-turn reminder shows as one line starting "Stop hook says:",

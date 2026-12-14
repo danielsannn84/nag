@@ -41,6 +41,10 @@ REQUESTS = [
     r"(once|when) you('ve| have) (looked|checked)",
 ]
 REQUEST = re.compile(r"\b(" + "|".join(REQUESTS) + r")\b", re.I)
+# Reports say the opposite all the time ("nothing is waiting on you", "no longer waiting on you",
+# "nobody needs you to ..."): that wording, with its "not" close before it in the sentence, asks nothing.
+NOT_ASKING = re.compile(r"(\b(nothing|none|nobody|no one|no longer|not|never)\b|n't\b)[^.!?:;,]{0,20}?"
+                        r"\b(waiting (for|on) your?|needs? you to)\b", re.I)
 NAG_NUMBER = re.compile(r"\bnag\s+#?(\d+)\b|#(\d+)\b", re.I)
 
 
@@ -58,7 +62,7 @@ def ends_with_question(text):
 def makes_request(text):
     """Does the message ask the person for something in words, anywhere? Quoted text does not count."""
     words = " ".join(QUOTED.sub("", prose(text)).replace("\u2019", "'").split())
-    return bool(REQUEST.search(words))
+    return bool(REQUEST.search(NOT_ASKING.sub("", words)))
 
 
 def chat_nags(session):
