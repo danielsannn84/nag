@@ -191,7 +191,7 @@ class AnswerScreen(ModalScreen):
 class ReadScreen(ModalScreen):
     """Scrollable text with buttons: used for a nag's details and for help."""
 
-    BINDINGS = [Binding("escape,q", "close", "Back")]
+    BINDINGS = [Binding("escape,q,Q", "close", "Back")]
 
     def __init__(self, body, buttons=(), logo=False):
         super().__init__()
@@ -221,13 +221,20 @@ class ReadScreen(ModalScreen):
 
 
 class DetailsScreen(ReadScreen):
-    BINDINGS = [Binding("escape,q,v", "close", "Back"), Binding("enter", "answer", "Answer"),
-                Binding("x", "decline", "Decline"), Binding("r", "reply", "Reply")]
+    BINDINGS = [Binding("escape,q,Q,v,V", "close", "Back"), Binding("enter", "answer", "Answer"),
+                Binding("x,X", "decline", "Decline"), Binding("r,R", "reply", "Reply")]
 
     def __init__(self, item):
         is_open = item["status"] == "open"
         super().__init__(describe(item), buttons_for(item)[:-1] if is_open else ())
         self.item = item
+
+    def check_action(self, action, parameters):
+        """A nag that is no longer open has nothing to answer, decline or reply to: those keys are
+        neither shown nor live, so the footer never offers a key that does nothing."""
+        if action in ("answer", "decline", "reply"):
+            return self.item["status"] == "open"
+        return True
 
     def action_answer(self):
         if self.item["status"] == "open":
@@ -243,15 +250,16 @@ class DetailsScreen(ReadScreen):
 
 
 class HelpScreen(ReadScreen):
-    BINDINGS = [Binding("escape,q,question_mark", "close", "Back")]
+    BINDINGS = [Binding("escape,q,Q,question_mark", "close", "Back")]
 
     def __init__(self):
         super().__init__(HELP, logo=True)
 
 
 class Card(Vertical, can_focus=True):
-    BINDINGS = [Binding("enter", "primary", "Answer"), Binding("x", "decline", "Decline"),
-                Binding("r", "reply", "Reply"), Binding("v", "details", "Details")]
+    # Capitals too: the help and the hints show the keys as capitals, and Caps Lock may be on.
+    BINDINGS = [Binding("enter", "primary", "Answer"), Binding("x,X", "decline", "Decline"),
+                Binding("r,R", "reply", "Reply"), Binding("v,V", "details", "Details")]
 
     def __init__(self, item):
         super().__init__(classes="card " + CARD_CLASS[status_colour(item)])
@@ -360,8 +368,8 @@ class NagBoard(App):
     #logo { margin: 1 0; }
     """
     BINDINGS = [
-        Binding("q,escape", "quit", "Close"),
-        Binding("a", "toggle_answered", "Show answered"),
+        Binding("q,Q,escape", "quit", "Close"),
+        Binding("a,A", "toggle_answered", "Show answered"),
         Binding("question_mark", "help", "Help"),
         Binding("up", "move(-1)", "Up", show=False),
         Binding("down", "move(1)", "Down", show=False),

@@ -269,6 +269,69 @@ class BoardTest(unittest.TestCase):
             self.assertIn("long words", self.texts(self.card(app, 6)), "the trail stays on the answered card")
         self.run_board(answered)
 
+    def test_a_keys_work_as_capitals_too(self):
+        """The help shows the keys as capitals, and Caps Lock may be on: R, X, V, A and Q all work."""
+        add("A nag for the capital keys")
+
+        async def script(app, pilot):
+            card = next(c for c in app.query(board.Card) if c.item["title"] == "A nag for the capital keys")
+            card.focus()
+            await pilot.press("V")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.DetailsScreen)
+            await pilot.press("R")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.AnswerScreen, "capital R replies from Details")
+            await pilot.press("escape")
+            await pilot.pause()
+            card.focus()
+            await pilot.press("V")
+            await pilot.pause()
+            await pilot.press("X")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.AnswerScreen, "capital X declines from Details")
+            await pilot.press("escape")
+            await pilot.pause()
+            card.focus()
+            await pilot.press("V")
+            await pilot.pause()
+            await pilot.press("V")
+            await pilot.pause()
+            self.assertNotIsInstance(app.screen, board.DetailsScreen, "capital V closes Details")
+            card.focus()
+            await pilot.press("R")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.AnswerScreen, "capital R replies from the card")
+            await pilot.press("escape")
+            await pilot.pause()
+            shown = len(app.query(board.Card))
+            await pilot.press("A")
+            await pilot.pause()
+            self.assertGreater(len(app.query(board.Card)), shown, "capital A shows the answered nags")
+        self.run_board(script)
+
+    def test_b_details_of_an_answered_nag_offers_no_dead_keys(self):
+        """Nothing can be answered, declined or replied to on a nag that is no longer open, so its
+        Details neither shows nor accepts those keys."""
+        async def script(app, pilot):
+            await pilot.press("a")
+            await pilot.pause()
+            self.card(app, 6).focus()
+            await pilot.press("v")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.DetailsScreen)
+            self.assertEqual(app.screen.item["status"], "answered")
+            offered = set(app.screen.active_bindings)
+            self.assertFalse(offered & {"r", "R", "x", "X", "enter"}, offered)
+            self.assertIn("v", offered)
+            await pilot.press("r")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.DetailsScreen)
+            await pilot.press("v")
+            await pilot.pause()
+            self.assertNotIsInstance(app.screen, board.DetailsScreen)
+        self.run_board(script)
+
 
 
 class IsolationTest(unittest.TestCase):

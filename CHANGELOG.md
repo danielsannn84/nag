@@ -10,6 +10,9 @@
 - Instructions block and `nag guide`: a nag is owed whenever the agent asks you to do,
   look at, decide or approve something, whether or not its work waits on it. Run
   `nag setup` again to update the block.
+- Board: the keys also work as capitals (R, X, V, A, Q), as the help shows them. The
+  details of a nag that is no longer open do not offer Answer, Decline or Reply keys,
+  which did nothing there.
 
 ## 0.4.1
 
