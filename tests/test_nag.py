@@ -1581,7 +1581,10 @@ class NagTest(unittest.TestCase):
         _, path = self.herdr_home()
         self.state = {"herdr": {"reload_error": "server_not_running"}}
         self.save_state()
-        out = self.setup("--yes")
+        out = self.setup(answers="Robin\n\n")
+        # nag's config file was made a moment ago for the name: no backup of it to wonder about.
+        self.assertEqual(list(Path(self.env["HOME"]).rglob("*.nag-backup-*")), [])
+        self.assertIn('owner = "Robin"', self.nag_config())
         self.assertNotIn("reloaded", out)
         self.assertIn("Herdr is not running now: it uses the new settings when it starts.", out)
         self.assert_one_key_and_count(path)

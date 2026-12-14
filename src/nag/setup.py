@@ -806,14 +806,18 @@ def run(yes=False, project=False, undo=False, name=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     print(paint("nag setup", "heading") + (" (undo)" if undo else ""))
     print("Nothing changes without your yes. Each file is backed up before it changes.\n")
+    backed_up = set()
     if not undo:
+        new_config = not CONFIG_FILE.exists()
         ask_name(asker, name)
+        if new_config and CONFIG_FILE.exists():
+            backed_up.add(CONFIG_FILE)  # made just now for the name: nothing to back up
     tools = plan_undo(project) if undo else plan(project)
     if not undo and any(change.path == tool.instructions for tool in tools for change in tool.changes):
         print("Agents use nag only when their instructions say so. This is the block nag adds:\n")
         print("\n".join("    " + line if line else "" for line in AGENTS_BLOCK.splitlines()))
         print()
-    changed, after, backed_up = False, [], set()
+    changed, after = False, []
     for tool in tools:
         print(paint(tool.name, "heading"))
         if not tool.found:
