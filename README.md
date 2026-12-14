@@ -61,9 +61,11 @@ nag setup             # your name, then connects Claude Code, Codex and OpenCode
 ```
 
 It asks your name, finds the agent tools on your computer, shows each change and asks
-before making it, and backs up every file first. The nag instructions go in each
-tool's own instructions file, which it reads in every project. `nag setup --undo`
-takes it all out again; `nag setup --project` sets up only the folder you are in.
+before making it, and backs up every file first. The nag instructions go in each tool's
+own instructions file, which it reads in every project. If you use Herdr, it also offers
+a key that opens the board (Ctrl+B then A) and the waiting count in Herdr's tab bar.
+`nag setup --undo` takes it all out again; `nag setup --project` sets up only the folder
+you are in.
 For an unusual setup, `nag setup-prompt` prints a prompt that has your AI agent do
 it instead. By hand: [docs/setup.md](docs/setup.md).
 

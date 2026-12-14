@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nag"
-version = "0.5.0"
+version = "0.6.0"
 description = "Things your coding agents are waiting on you for: one board, answers sent back into the asking chat."
 readme = "README.md"
 license = "MIT"

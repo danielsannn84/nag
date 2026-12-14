@@ -30,16 +30,18 @@ Codex hooks below).
 nag setup
 ```
 
-It asks your name, then finds Claude Code, Codex and OpenCode on your computer and,
-for each one, lists the changes described on the rest of this page and asks before
-making them:
+It asks your name, then finds Claude Code, Codex, OpenCode and Herdr on your computer
+and, for each one, lists the changes described on the rest of this page and asks before
+making them (Enter means yes):
 
 - the nag instructions, added to the tool's own instructions file
   (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`), which
   it reads in every project, so every project gets nag, including new ones;
 - Claude Code: permission to run `nag`, and `nag-hook` on three events;
 - Codex: `nag-hook` on three events. Then open `/hooks` in Codex and trust them;
-- OpenCode: permission to run `nag`, only if its settings ask before every command.
+- OpenCode: permission to run `nag`, only if its settings ask before every command;
+- [Herdr](#herdr-optional): a key that opens the board (Ctrl+B then A), and the waiting
+  count in the tab bar. Pop-ups and the count then say which key opens the board.
 
 Each file is backed up next to itself first (`settings.json.nag-backup-…`). A file that
 already mentions nag is left alone, so running it again, or over a setup you made by
@@ -180,9 +182,26 @@ nag needs none of this: it works in any terminal, and you can always look with `
 [Herdr](https://herdr.dev) is a terminal workspace for running coding agents. nag works
 without it; inside it, nag adds a few extras.
 
+**Set it up with `nag setup`.** If Herdr is on your computer, `nag setup` offers, in
+one question:
+
+- a key for the board: your Herdr prefix then A (Ctrl+B then A unless you changed the
+  prefix) opens it as a pop-up;
+- the waiting count at the right of Herdr's tab bar;
+- `board_hint` in nag's config, so pop-ups and the count say which key opens the board.
+
+It adds them to Herdr's `config.toml` (`~/.config/herdr/config.toml`, or
+`HERDR_CONFIG_PATH`) between `# nag:start` and `# nag:end` lines, has Herdr check the
+file (`herdr config check`) and puts it back as it was if Herdr reports a new problem.
+Then it asks a running Herdr to reload its settings, so the key works straight away.
+It leaves alone a Herdr config that already mentions nag, a key you already use for
+something else, and a `tab_bar_right` list you already have; for those, add the parts
+you want by hand as below. `nag setup --undo` takes out what it added.
+
 **Pop-ups.** When nag runs inside Herdr, a new nag shows a Herdr pop-up. Pop-ups cannot
 be clicked, so they say how to open the board: `open it with: nag board`. If you bind
-the board to a key, say so instead, in `~/.config/nag/config.toml`:
+the board to a key, say so instead, in `~/.config/nag/config.toml`. The waiting count
+(`nag status`) shows it too, as in `nag: 2 waiting · Ctrl+B then A to open`:
 
 ```toml
 board_hint = "Ctrl+B then A to open"
@@ -192,8 +211,8 @@ board_hint = "Ctrl+B then A to open"
 the tab, and the chat's own title (Claude Code keeps it to a summary of the chat). The
 board, `nag list` and the pop-ups show them, so you know which chat is asking.
 
-**A key for the board.** Either install the Herdr plugin from this repository and bind
-its action:
+**A key for the board, by hand.** Either install the Herdr plugin from this repository
+and bind its action:
 
 ```sh
 herdr plugin install danielsannn84/nag
@@ -221,8 +240,9 @@ height = "90%"
 
 The plugin only opens the board: install nag itself as above.
 
-**The waiting count in the tab bar.** Add `nag status` to the status area at the right
-of Herdr's tab bar. It shows `nag: 2 waiting`, and disappears when nothing is waiting:
+**The waiting count in the tab bar, by hand.** Add `nag status` to the status area at
+the right of Herdr's tab bar. It shows `nag: 2 waiting`, and disappears when nothing is
+waiting:
 
 ```toml
 [ui]
@@ -231,7 +251,9 @@ tab_bar_right = [
 ]
 ```
 
-If you already have a `tab_bar_right` list, add the entry to it.
+If you already have a `tab_bar_right` list, add the entry to it. After changing Herdr's
+config by hand, run `herdr server reload-config` (or choose reload config in Herdr's
+menu) so a running Herdr picks it up.
 
 Herdr may run these commands without your shell's `PATH`. If it does not find `nag`, use
 the full path from `command -v nag`. The plugin looks in `~/.local/bin` first for this
@@ -242,7 +264,7 @@ reason.
 | Setting | Variable | Config file key | Default |
 | --- | --- | --- | --- |
 | Your name | `NAG_OWNER` | `owner` | `the user` |
-| Board hint on pop-ups | `NAG_BOARD_HINT` | `board_hint` | `open it with: nag board` |
+| Board hint on pop-ups and after the `nag status` count | `NAG_BOARD_HINT` | `board_hint` | `open it with: nag board` (not shown by `nag status`) |
 | Remind an agent that asks you for something without a nag | `NAG_STOP_REMINDER` | `stop_reminder` | `true` |
 | Where nags are kept | `NAG_HOME` | | `~/.local/state/nag` |
 | Config file | `NAG_CONFIG` | | `~/.config/nag/config.toml` |

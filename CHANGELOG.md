@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0
+
+- `nag setup` also sets up Herdr, asking first: a key that opens the board as a pop-up
+  (your Herdr prefix then A), the waiting count at the right of Herdr's tab bar, and
+  `board_hint`, so pop-ups and the count say which key opens the board. Herdr checks
+  the changed file, and it is put back as it was if Herdr reports a new problem; a
+  running Herdr then reloads it. A Herdr config that already mentions nag, a key in use
+  and an existing `tab_bar_right` list are left alone. `nag setup --undo` takes it out.
+- `nag status` adds a board hint you set after the count: `nag: 2 waiting · Ctrl+B then
+  A to open`. Without one, it is unchanged.
+- Saving your name keeps every other setting in nag's config file. Before, it dropped
+  settings that are not text, such as `stop_reminder = false`.
+
 ## 0.5.0
 
 - The end-of-turn reminder also catches requests that are not questions: wording such
