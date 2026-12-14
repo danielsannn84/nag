@@ -1243,6 +1243,7 @@ class NagTest(unittest.TestCase):
         plugin = tomllib.loads((root / "herdr-plugin.toml").read_text())["version"]
         code = re.search(r'__version__ = "(.+)"', (SRC / "nag/__init__.py").read_text()).group(1)
         self.assertEqual({package, plugin, code}, {package})
+        self.assertEqual(self.nag("--version").stdout, f"nag {package}\n")
         self.assertIn(f"## {package}", (root / "CHANGELOG.md").read_text())
 
     def test_setup_prompt_carries_the_agents_block_and_the_docs_match_it(self):

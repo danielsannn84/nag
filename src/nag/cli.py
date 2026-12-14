@@ -8,6 +8,7 @@ import secrets
 import subprocess
 import sys
 
+from . import __version__
 from .actions import answer, ask, reply
 from .answers import (
     WEAK_PHRASES,
@@ -317,6 +318,7 @@ class NagParser(argparse.ArgumentParser):
 def build_parser():
     parser = NagParser(prog="nag", usage="nag --help", add_help=False)
     parser.add_argument("-h", "--help", action="store_true")
+    parser.add_argument("-V", "--version", action="version", version=f"nag {__version__}")
     sub = parser.add_subparsers(dest="command", parser_class=NagParser)
     add = sub.add_parser("add", usage='nag add "title" [--kind do|check|approve] [--approve-phrase "…"] '
                                       '--why "…" --step "…" [--step "…"] [--detail "…"]')

@@ -8,7 +8,8 @@ nag runs on Linux and macOS. With [Homebrew](https://brew.sh):
 brew install danielsannn84/tap/nag
 ```
 
-To update: `brew upgrade nag`.
+To update: `brew update && brew upgrade nag`. To see which version you have: `nag --version`
+(the newest is on the [releases page](https://github.com/danielsannn84/nag/releases)).
 
 Or with [uv](https://docs.astral.sh/uv/) (or `pipx`), which needs Python 3.11 or newer:
 

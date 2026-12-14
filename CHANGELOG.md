@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- `nag --version`.
+
 ## 0.4.0
 
 - Each nag says who asked: the agent, and in Herdr the tab it runs in (when you named
