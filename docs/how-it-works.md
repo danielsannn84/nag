@@ -74,7 +74,7 @@ nag, so the Stop hook (Claude Code and Codex) checks the agent's last message be
 turn ends. It reminds the agent once, and the turn carries on, when:
 
 - the message asks you for something: a question in its last paragraph, or request
-  wording anywhere ("say if", "let me know", "please check", "your go-ahead",
+  wording anywhere ("say if", "let me know", "please check", "I need your",
   "waiting for you" and a few more, listed in `src/nag/remind.py`). Code, links and
   text in double quotation marks do not count; and
 - the chat added no nag since your last prompt, and the message names none of the

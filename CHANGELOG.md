@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+- The end-of-turn reminder also catches requests that are not questions: wording such
+  as "say if", "let me know" or "please check" anywhere in the agent's last message.
+  Code, links and quoted text do not count.
+- An older open nag no longer hides a new ask. The reminder stays quiet only when the
+  chat added a nag in that turn, or its message names one of the chat's open nags.
+- Instructions block and `nag guide`: a nag is owed whenever the agent asks you to do,
+  look at, decide or approve something, whether or not its work waits on it. Run
+  `nag setup` again to update the block.
+
 ## 0.4.1
 
 - `nag --version`.

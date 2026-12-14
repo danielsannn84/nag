@@ -400,9 +400,9 @@ class NagTest(unittest.TestCase):
                 "Tell me if the page looks right.", "Please check the staging page.",
                 "Please download the report and open it.", "Please confirm the date.",
                 "Could you sign in to the console.", "Can you run the export tonight.",
-                "This needs your go-ahead before I deploy.", "Waiting for your approval.",
-                "Your yes is all that is left.", "I am waiting on you for the sign-in.",
-                "The deploy needs you.", "I need you to run the migration.",
+                "I need your go-ahead before I deploy.", "Waiting for your approval.",
+                "I am waiting on you for the sign-in.",
+                "The deploy needs you to sign in.", "I need you to run the migration.",
                 "Once you've checked the page, I will merge.", "Once you\u2019ve looked, I will merge.",
                 "When you have looked at it, I will carry on.", "Shall I deploy it?"]
         for number, message in enumerate(asks):
@@ -414,6 +414,7 @@ class NagTest(unittest.TestCase):
         plain = ["I checked the logs and you asked for X.", "All done. The tests pass.",
                  "When you looked at it last week you liked it, so I kept it.", "I used your yesterday notes.",
                  "I can tell you that it works.", "Sam told me the colour; it is blue now.",
+                 "Nothing here needs you now.", "The release still needs your yes on the day, as agreed.",
                  "Done.\n\n```sh\necho 'let me know when it is live'\n```",
                  "I ran `please check` from the script.", "See https://example.com/please+check/let-me-know",
                  'Sam wrote "let me know when it is live" in the ticket; it is live now.',

@@ -26,17 +26,18 @@ NOT_PROSE = re.compile(r"`[^`\n]*`|https?://\S+")
 QUOTED = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d')
 
 # Wording that asks the person to do, look at, decide or approve something. Kept short: a needless
-# reminder is cheap ("If not, just end your turn"), a missed nag is not.
+# reminder is cheap ("If not, just end your turn"), a missed nag is not. Left out on purpose: a bare
+# "needs you" and "your yes", which reports use all the time ("Nothing here needs you", "the release
+# still needs your yes on the day") without asking for anything now.
 REQUESTS = [
     r"say (if|whether|which|what)",
     r"let me know",
     r"tell me (if|when|whether|what|which)",
     r"please (look|check|confirm|review|run|download|open|approve|decide|choose)",
     r"(can|could) you",
-    r"your (yes|go-ahead|approval)",
-    r"waiting (for|on) you",
-    r"needs you",
-    r"need you to",
+    r"I need your",
+    r"waiting (for|on) your?",
+    r"needs? you to",
     r"(once|when) you('ve| have) (looked|checked)",
 ]
 REQUEST = re.compile(r"\b(" + "|".join(REQUESTS) + r")\b", re.I)
