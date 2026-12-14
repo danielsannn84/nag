@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Each nag says who asked: the agent, and in Herdr the tab it runs in (when you named
+  the tab) and the chat's own title. Shown on the board, in `nag list`, in the details
+  and on Herdr and phone pop-ups.
+
 ## 0.3.0
 
 - The hook reminds an agent that ends its turn with a question, and has no open nag, to

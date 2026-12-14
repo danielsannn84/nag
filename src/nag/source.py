@@ -4,8 +4,11 @@ import os
 import stat
 from pathlib import Path
 
-from .config import OPENCODE
-from .util import run, run_json
+from .config import HERDR, OPENCODE
+from .util import available, one_line, run, run_json
+
+# Tab names Herdr gives a tab nobody named: the program running in it.
+UNNAMED_TABS = {"", "claude", "codex", "opencode", "shell", "sh", "bash", "zsh", "fish"}
 
 
 def project_of(cwd):
@@ -26,6 +29,32 @@ def opencode_root(session_id):
             break
         current = parent
     return current
+
+
+def herdr_place():
+    """Where in Herdr the asking chat is, so the person knows who is asking: the tab's name when
+    they named it, and the chat's own title (agents such as Claude Code keep the terminal title
+    to a summary of the chat). Empty outside Herdr."""
+    place = {}
+    pane = os.environ.get("HERDR_PANE_ID")
+    in_herdr = os.environ.get("HERDR_ENV") == "1" or os.environ.get("HERDR_SOCKET_PATH")
+    if not pane or not in_herdr or not available(HERDR):
+        return place
+    # Its own pane only ("pane current"): nag never looks up another pane, and never types into one.
+    rc, data = run_json([HERDR, "pane", "current"], 3)
+    info = data.get("result", {}).get("pane", {}) if rc == 0 else {}
+    info = info if isinstance(info, dict) else {}
+    title = one_line(info.get("terminal_title_stripped"), 80)
+    if title:
+        place["chat_title"] = title
+    tab_id = os.environ.get("HERDR_TAB_ID") or info.get("tab_id")
+    if tab_id:
+        rc, data = run_json([HERDR, "tab", "get", str(tab_id)], 3)
+        tab = data.get("result", {}).get("tab", {}) if rc == 0 else {}
+        label = one_line(tab.get("label") if isinstance(tab, dict) else "", 40)
+        if not label.isdigit() and label.lower() not in UNNAMED_TABS:
+            place["tab"] = label
+    return place
 
 
 def own_socket(path):

@@ -11,6 +11,7 @@ from .answers import (
     answer_word,
     conversation,
     meaning,
+    sender,
     speaker,
     status_colour,
     turn_words,
@@ -80,8 +81,8 @@ def describe(item, for_agent=False):
     elif item["status"] != "cancelled":
         text = meaning(item) if for_agent else item.get("reply") or answer_word(item)
         section(lines, "Answer" if for_agent else "Your answer", plain(text), status_colour(item))
-    who = item["source"].get("agent")
-    who = f" by {who}" if who and who != "unknown" else ""
+    who = sender(item)
+    who = f" from {who}" if who else ""
     lines += ["", f"Asked {age(item['created_at'])} ago{who}" + (f" in {item['cwd']}" if for_agent else "")]
     return "\n".join(lines)
 

@@ -20,10 +20,15 @@ def _tell(title, body):
             NOTIFY_TIMEOUT)
 
 
+def _heading(item):
+    tab = (item.get("source") or {}).get("tab")
+    return f"Nag #{item['id']} · {item['project']}" + (f" · tab {tab}" if tab else "")
+
+
 def notify_new(item):
-    _tell(f"Nag #{item['id']} · {item['project']}", one_line(item["title"], 170))
+    _tell(_heading(item), one_line(item["title"], 170))
 
 
 def notify_reply(item):
     """Fixed text only: the reply itself is read on the board."""
-    _tell(f"Nag #{item['id']} · {item['project']}", f"nag #{item['id']}: the agent replied")
+    _tell(_heading(item), f"nag #{item['id']}: the agent replied")

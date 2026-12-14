@@ -35,6 +35,13 @@ FAKE = textwrap.dedent("""\
             if pane is None:
                 print(json.dumps({"error": {"code": "pane_not_found"}})); sys.exit(1)
             print(json.dumps({"result": {"pane": pane}}))
+        elif args[:2] == ["pane", "current"]:
+            print(json.dumps({"result": {"pane": cfg.get("pane") or {}}}))
+        elif args[:2] == ["tab", "get"]:
+            tab = cfg.get("tab")
+            if tab is None:
+                print(json.dumps({"error": {"code": "tab_not_found"}})); sys.exit(1)
+            print(json.dumps({"result": {"tab": tab}}))
         elif args[:2] == ["agent", "prompt"]:
             if cfg.get("prompt_error"):
                 print(json.dumps({"error": {"code": cfg["prompt_error"]}})); sys.exit(1)
@@ -161,7 +168,8 @@ class NagTest(unittest.TestCase):
         return self.inbox.received()
 
     def assert_nothing_typed(self):
-        """Nothing is ever typed into a terminal, and no pane is ever looked up."""
+        """Nothing is ever typed into a terminal, and no pane is ever looked up (nag add reads only
+        its own pane's tab and title, with "pane current")."""
         herdr = [c[1:3] for c in self.calls("herdr")]
         self.assertNotIn(["agent", "prompt"], herdr)
         self.assertNotIn(["pane", "process-info"], herdr)
@@ -318,6 +326,31 @@ class NagTest(unittest.TestCase):
         self.assertEqual(self.hook({"session_id": "sess_A", "hook_event_name": "Stop",
                                     "stop_hook_active": False}), "", "told once")
         self.assert_nothing_typed()
+
+    def test_a_nag_says_which_herdr_tab_and_chat_asked(self):
+        self.state["herdr"] = {"pane": {"pane_id": "w1:p1", "tab_id": "w1:t7",
+                                        "terminal_title_stripped": "Fix the login bug"},
+                               "tab": {"tab_id": "w1:t7", "label": "billing"}}
+        self.save_state()
+        self.nag("add", "Approve the deploy", env=self.claude_pane_env())
+        source = self.record(1)["source"]
+        self.assertEqual((source["tab"], source["chat_title"]), ("billing", "Fix the login bug"))
+        self.assertIn('(claude · tab billing · ', self.nag("list").stdout)
+        self.nag("done", "1")
+        self.assertIn('from claude · tab billing · "Fix the login bug"', self.nag("inbox", "--id", "1").stdout)
+        shown = [call for call in self.calls() if call[:3] == ["herdr", "notification", "show"]]
+        self.assertTrue(shown and shown[-1][3].endswith(" · tab billing"), shown)
+
+        # A tab nobody named is called after its program: the chat's title says more.
+        self.state["herdr"]["tab"]["label"] = "claude"
+        self.save_state()
+        self.nag("add", "Second", env=self.claude_pane_env())
+        self.assertNotIn("tab", self.record(2)["source"])
+        self.assertIn('(claude · "Fix the login bug" · ', self.nag("list").stdout)
+
+        # Outside Herdr there is nothing to add, and nothing breaks.
+        self.nag("add", "Third", "--another")
+        self.assertNotIn("chat_title", self.record(3)["source"])
 
     def test_an_agent_ending_with_a_question_is_reminded_once_per_turn(self):
         stop = {"session_id": "sess_A", "hook_event_name": "Stop", "stop_hook_active": False,

@@ -10,6 +10,17 @@ YES_WORDS = ("looks right", "looks good", "looks fine", "all good", "good", "fin
              "yes", "correct", "right", "lgtm")
 
 
+def sender(item, brief=False):
+    """Who asked: the agent, the Herdr tab it runs in and its chat's title, as far as known.
+    brief: the tab, or else a short chat title (for one-line lists)."""
+    source = item.get("source") or {}
+    agent = source.get("agent") if source.get("agent") not in (None, "", "unknown") else None
+    tab = f"tab {source['tab']}" if source.get("tab") else None
+    title = source.get("chat_title")
+    title = f'"{one_line(title, 30 if brief else 80)}"' if title and not (brief and tab) else None
+    return " · ".join(part for part in (agent, tab, title) if part)
+
+
 def check_ok(reply):
     """Is a check answer a pass? Anything unclear counts as "something's wrong"."""
     text = norm(reply)

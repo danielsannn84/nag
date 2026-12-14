@@ -15,6 +15,7 @@ from .answers import (
     answer_word,
     conversation,
     headline,
+    sender,
     speaker,
     state_words,
     status_colour,
@@ -25,7 +26,7 @@ from .config import CONFIG_FILE, KINDS, NAME_UNSET, OWNER, TITLE_MAX, read_confi
 from .guide import GUIDE, HELP, SETUP_PROMPT
 from .notify import notify_new
 from .pending import pending
-from .source import detect_source, in_turn, project_of
+from .source import detect_source, herdr_place, in_turn, project_of
 from .store import all_nags, load, locked, next_id, save, update, waiting_count
 from .text import NAME_HINT, describe, paint, render
 from .util import age, norm, now_iso, one_line
@@ -81,7 +82,8 @@ def cmd_add(args):
     if not title:
         fail('a nag needs a one-line title, for example: nag add "Sign in to the cloud console" --step "…"')
     phrase = approve_phrase(args)
-    source = detect_source()  # these two run other programs, so stay outside the lock
+    source = detect_source()  # these run other programs, so stay outside the lock
+    source.update(herdr_place())
     cwd = os.getcwd()
     project = project_of(cwd)
     with locked():
@@ -110,8 +112,8 @@ def cmd_add(args):
 
 
 def row(item):
-    who = item["source"].get("agent")
-    who = f"{who} · " if who and who != "unknown" else ""
+    who = sender(item, brief=True)
+    who = f"{who} · " if who else ""
     tag = "" if item.get("kind", "do") == "do" else f"[{item['kind']}] "
     return f"  #{item['id']:<4} {tag}{item['title']}  ({who}{item['project']} · {age(item['created_at'])} ago)"
 

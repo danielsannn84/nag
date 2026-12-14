@@ -183,6 +183,10 @@ the board to a key, say so instead, in `~/.config/nag/config.toml`:
 board_hint = "Ctrl+B then A to open"
 ```
 
+**Who asked.** A nag added inside Herdr records the tab it came from, when you have named
+the tab, and the chat's own title (Claude Code keeps it to a summary of the chat). The
+board, `nag list` and the pop-ups show them, so you know which chat is asking.
+
 **A key for the board.** Either install the Herdr plugin from this repository and bind
 its action:
 

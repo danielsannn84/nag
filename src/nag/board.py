@@ -31,6 +31,7 @@ from .answers import (
     answer_word,
     conversation,
     headline,
+    sender,
     speaker,
     state_words,
     status_colour,
@@ -259,10 +260,11 @@ class Card(Vertical, can_focus=True):
     def compose(self) -> ComposeResult:
         item = self.item
         kind = item.get("kind", "do")
-        who = item["source"].get("agent")
-        who = f" · {who}" if who and who != "unknown" else ""
-        yield Static(f"#{item['id']} · {kind} · {item['project']}{who} · {age(item['created_at'])} ago",
+        yield Static(f"#{item['id']} · {kind} · {item['project']} · {age(item['created_at'])} ago",
                      classes="meta", markup=False)
+        who = sender(item)
+        if who:
+            yield Static(f"from {who}", classes="meta", markup=False)
         yield Static(item["title"], classes="title", markup=False)
         if item["status"] != "open":
             reply = f'  "{one_line(item.get("reply"), 120)}"' if item.get("reply") else ""
