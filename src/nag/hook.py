@@ -13,8 +13,8 @@ output allows no other fields). A hook fired inside a helper shows and marks not
 that asked is the one told: the input carries agent_id, or (Codex) its transcript is the helper
 thread's own file, not one named after the session.
 
-Safety net (remind.py): when nothing else is told at Stop, an agent ending its turn with a
-question, whose chat has no open nag, is reminded once per turn to add one.
+Safety net (remind.py): when nothing else is told at Stop, an agent whose last message asks the
+person for something, with no nag added in that turn, is reminded once per turn to add one.
 """
 
 import json

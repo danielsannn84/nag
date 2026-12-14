@@ -29,6 +29,10 @@ And from the terminal: an agent asks, you answer, the agent reads your answer.
   problem. The nag stays open, and the agent is told in words that can never be
   mistaken for an answer.
 - **The agent says what it understood** before acting on your answer.
+- **Asks are not lost in the chat.** If a Claude Code or Codex agent asks you for
+  something in its message but adds no nag, the hook reminds it once before its turn
+  ends. Nothing extra is shown to you. OpenCode has no end-of-turn hook, so there the
+  written rule is all there is.
 - **Works in any terminal.** Answer on the board (`nag board`) or with a command such as
   `nag done 12`. `nag status` puts the waiting count in any status bar, such as tmux's.
   If you use [Herdr](https://herdr.dev), nag adds pop-ups, a key for the board and the

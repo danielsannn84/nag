@@ -9,6 +9,7 @@ import sys
 import tempfile
 import textwrap
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -67,6 +68,13 @@ REMINDS = "[nag] Your last message seems to ask Sam for something"
 
 ANSWER_POINTER = ("[nag #1 answered] Run: nag inbox --id 1. "
                   "This wake-up only tells you to look; what counts is what nag inbox shows.")
+
+
+def next_second():
+    """Wait until the clock's second changes."""
+    start = int(time.time())
+    while int(time.time()) == start:
+        time.sleep(0.02)
 
 
 class Inbox:
@@ -424,6 +432,7 @@ class NagTest(unittest.TestCase):
                  env=self.claude_pane_env())
         self.assertEqual(self.hook(ask), "", "the nag was added in this turn")
 
+        next_second()  # times are kept to the second: the next turn starts after the nag was added
         self.prompt("sess_A")
         self.assertIn(REMINDS, self.hook(ask), "nag #1 is from an earlier turn: the new ask has no nag")
 
@@ -1158,7 +1167,7 @@ class NagTest(unittest.TestCase):
         config = Path(self.env["NAG_CONFIG"]).read_text()
         self.assertEqual(config, 'owner = "Alex Smith"\n')
         self.assertIn("Nag #1 sent to Alex Smith.", self.nag("add", "Do it", env=env).stdout)
-        self.assertIn("Only when you are stuck waiting on Alex Smith for:", self.nag("guide", env=env).stdout)
+        self.assertIn("Whenever you ask Alex Smith to do, look at", self.nag("guide", env=env).stdout)
         self.assertNotEqual(self.nag("name", "x" * 41, env=env, check=False).returncode, 0)
 
     def test_name_command_keeps_other_settings(self):
@@ -1265,7 +1274,7 @@ class NagTest(unittest.TestCase):
         self.assertIn("update the nag block in ~/.claude/CLAUDE.md", out)
         text = (home / ".claude/CLAUDE.md").read_text()
         self.assertNotIn("Old wording.", text)
-        self.assertIn("whether or not your work waits on it", text)
+        self.assertIn("whether or not your work waits on it", " ".join(text.split()))
         self.assertTrue(text.startswith("# Mine\n\n<!-- nag:start -->") and text.endswith("\nMore of mine.\n"))
         self.assertNotIn("update the nag block", self.setup("--yes"))
 
@@ -1337,13 +1346,13 @@ class NagTest(unittest.TestCase):
         block = subprocess.run([sys.executable, "-c", "from nag.guide import AGENTS_BLOCK; print(AGENTS_BLOCK)"],
                                capture_output=True, text=True, env=self.env, check=True).stdout
         guide = self.nag("guide").stdout
-        for text in (block, guide):
+        for text in (" ".join(block.split()), " ".join(guide.split())):
             self.assertIn("whether or not your work waits on it", text)
             self.assertIn("Progress updates and FYIs need none", text)
         self.assertNotIn("stuck waiting", guide)
         docs = Path(SRC).parent / "docs"
         for page in ("agents.md", "how-it-works.md", "setup.md"):
-            self.assertIn("OpenCode has no end-of-turn hook", (docs / page).read_text(), page)
+            self.assertIn("OpenCode has no end-of-turn hook", " ".join((docs / page).read_text().split()), page)
 
     def test_herdr_popup_says_how_to_open_the_board(self):
         self.nag("add", "First", env=self.herdr_env())

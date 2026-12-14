@@ -20,15 +20,17 @@ always read (`AGENTS.md`, `CLAUDE.md`, or your tool's equivalent), or run
 ```markdown
 ## Asking me for things (nag)
 
-When you are waiting on me to do, check, decide or approve something, add a nag
-with the `nag` command, and say it in the chat too. That includes ending your turn
-with a question I must answer before you can go on, and times when I am in the
-chat with you. Read `nag guide` once before your first one and follow it. Never
-put passwords, keys or codes in a nag.
+Whenever you ask me to do, look at, decide or approve something, add a nag with
+the `nag` command and say it in the chat too, whether or not your work waits on
+it, and also when I am in the chat with you. Progress updates and FYIs need none.
+Read `nag guide` once before your first one and follow it. Never put passwords,
+keys or codes in a nag.
 ```
 
-With the Claude Code or Codex hook, an agent that ends its turn with a question and has
-no open nag is reminded once to add one, in case it is waiting on you.
+With the Claude Code or Codex hook, an agent whose last message asks you for something,
+and that added no nag in that turn, is reminded once to add one. The hook goes by the
+message's wording: a question, or a request such as "let me know" or "please check".
+OpenCode has no end-of-turn hook, so there only the block above applies.
 
 ## Commands agents use
 

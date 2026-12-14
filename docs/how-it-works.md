@@ -66,6 +66,29 @@ so the chat that asked is the one told.
 An answer stays unread ("agent will see it next time it checks") until the agent runs
 `nag inbox`.
 
+## The end-of-turn reminder
+
+A nag is owed whenever an agent asks you to do, look at, decide or approve something,
+whether or not its work waits on it. Agents sometimes ask in the chat and forget the
+nag, so the Stop hook (Claude Code and Codex) checks the agent's last message before its
+turn ends. It reminds the agent once, and the turn carries on, when:
+
+- the message asks you for something: a question in its last paragraph, or request
+  wording anywhere ("say if", "let me know", "please check", "your go-ahead",
+  "waiting for you" and a few more, listed in `src/nag/remind.py`). Code, links and
+  text in double quotation marks do not count; and
+- the chat added no nag since your last prompt, and the message names none of the
+  chat's open nags by number ("nag #12", "#12").
+
+The reminder says that if the agent needs your answer or action it should add a nag and
+say so, and otherwise just end its turn. It comes at most once per turn, never while a
+Stop hook already keeps the turn going, and not when the hook has news for the chat in
+that moment. Turn it off with `stop_reminder = false`.
+
+It works from wording, so it can miss an ask phrased in other words, and may remind for
+a sentence that was not one; the written rule in the agent's instructions is the main
+safeguard. OpenCode has no end-of-turn hook, so there only the written rule applies.
+
 ## Answers and what they mean
 
 | Kind | You answer | The agent is told |

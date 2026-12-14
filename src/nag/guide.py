@@ -56,18 +56,20 @@ Things your agents are waiting on you for.
 
 GUIDE = f"""\
 # When to add a nag
-Only when you are stuck waiting on {OWNER} for:
+Whenever you ask {OWNER} to do, look at, decide or approve something,
+whether or not your work waits on it:
   • something only {OWNER} can do: sign-ins, one-time codes, account or
     repository settings, anything on their own computer or phone
   • a decision only {OWNER} can make: product, wording, scope, data rules
   • a go-ahead before anything live, irreversible or customer-facing
   • something {OWNER} needs to look at
-Ending your turn with a question {OWNER} must answer before you can go on
-("Shall I deploy it?", "Which option do you want?") counts: add the nag.
-Not for progress updates, FYIs, questions you can answer yourself, or
-approvals already given. Add the nag even when {OWNER} is talking to you
-in this chat, and ask in the chat as well: with several chats running, the
-board is how nothing is missed. {OWNER_START} answers in one place only: if the
+A question counts ("Shall I deploy it?", "Which option do you want?"), and
+so does a request that is not one ("Say if you want anything different",
+"Please check the page"): add the nag.
+Progress updates and FYIs need none, nor do questions you can answer
+yourself or approvals already given. Add the nag even when {OWNER} is talking
+to you in this chat, and ask in the chat as well: with several chats running,
+the board is how nothing is missed. {OWNER_START} answers in one place only: if the
 answer comes in the chat, settle the nag at once (`nag settle N "their words"`).
 
 # One nag per question
@@ -123,11 +125,11 @@ other in-scope work or end your turn.
 AGENTS_BLOCK = """\
 ## Asking me for things (nag)
 
-When you are waiting on me to do, check, decide or approve something, add a nag
-with the `nag` command, and say it in the chat too. That includes ending your turn
-with a question I must answer before you can go on, and times when I am in the
-chat with you. Read `nag guide` once before your first one and follow it. Never
-put passwords, keys or codes in a nag."""
+Whenever you ask me to do, look at, decide or approve something, add a nag with
+the `nag` command and say it in the chat too, whether or not your work waits on
+it, and also when I am in the chat with you. Progress updates and FYIs need none.
+Read `nag guide` once before your first one and follow it. Never put passwords,
+keys or codes in a nag."""
 
 
 def _indent(text, spaces):
