@@ -256,6 +256,14 @@ class HelpScreen(ReadScreen):
         super().__init__(HELP, logo=True)
 
 
+class Cards(VerticalScroll, can_focus=False):
+    """The list of cards. Up and down move between nags: a scroll container's own up and down
+    (scroll) come before the app's in the key lookup. Not focusable, so a click in a gap keeps the
+    selected card. Page Up, Page Down, Home, End and the mouse wheel still scroll."""
+    BINDINGS = [Binding("up", "app.move(-1)", "Up", show=False),
+                Binding("down", "app.move(1)", "Down", show=False)]
+
+
 class Card(Vertical, can_focus=True):
     # Capitals too: the help and the hints show the keys as capitals, and Caps Lock may be on.
     BINDINGS = [Binding("enter", "primary", "Answer"), Binding("x,X", "decline", "Decline"),
@@ -383,7 +391,7 @@ class NagBoard(App):
     def compose(self) -> ComposeResult:
         yield Static(id="top")
         yield Static(id="message", markup=False)
-        yield VerticalScroll(id="cards")
+        yield Cards(id="cards")
         yield Footer()
 
     async def on_mount(self):

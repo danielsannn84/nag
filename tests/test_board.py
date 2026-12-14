@@ -332,6 +332,71 @@ class BoardTest(unittest.TestCase):
             self.assertNotIsInstance(app.screen, board.DetailsScreen)
         self.run_board(script)
 
+    def test_c_arrows_move_between_nags(self):
+        """Up and down change the selected nag (the list's own scroll keys used to take them)."""
+        for n in range(1, 11):
+            add(f"Arrow nag {n}")
+
+        def selected(app):
+            return next((node for node in (app.focused, *getattr(app.focused, "ancestors", ()))
+                         if isinstance(node, board.Card)), None) if app.focused else None
+
+        async def script(app, pilot):
+            cards = list(app.query(board.Card))
+            self.assertGreater(len(cards), 8)
+            self.assertIs(selected(app), cards[0])
+            self.assertIn("more below", str(app.query_one("#top").render()))
+            await pilot.press("down")
+            self.assertIs(selected(app), cards[1], "down selects the next nag")
+            await pilot.press("up")
+            self.assertIs(selected(app), cards[0], "up selects the one before")
+            await pilot.press("up")
+            self.assertIs(selected(app), cards[0], "at the top it stays")
+
+            # A click in the list's gap does not take the selection away.
+            await pilot.click("#cards", offset=(0, 0))
+            await pilot.press("down")
+            self.assertIsNotNone(selected(app), "after a click in the gap an arrow still selects a nag")
+            app.set_focus(None)
+            await pilot.press("down")
+            self.assertIs(selected(app), cards[0], "with nothing selected, an arrow selects the first")
+
+            # Moving down keeps the selected nag on screen; at the bottom it stays.
+            box = app.query_one("#cards")
+            await pilot.press(*["down"] * (len(cards) + 2))
+            await pilot.pause()
+            self.assertIs(selected(app), cards[-1])
+            self.assertGreater(box.scroll_y, 0, "the list scrolled")
+            self.assertNotIn("more below", str(app.query_one("#top").render()))
+            region = cards[-1].virtual_region
+            self.assertGreaterEqual(region.y, box.scroll_y)
+            self.assertLessEqual(region.bottom, box.scroll_y + box.scrollable_content_region.height + 1)
+
+            # In Details the arrows scroll the text; the selected nag underneath stays the same.
+            cards[1].focus()
+            await pilot.press("v")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.DetailsScreen)
+            await pilot.press("down", "down")
+            await pilot.press("escape")
+            await pilot.pause()
+            self.assertIs(selected(app), cards[1])
+
+            # In the answer box, typing and the arrows work on the text.
+            await pilot.press("enter")
+            await pilot.pause()
+            self.assertIsInstance(app.screen, board.AnswerScreen)
+            area = app.screen.query_one("#answer")
+            area.insert("one\ntwo")
+            await pilot.press("up")
+            self.assertEqual(area.cursor_location[0], 0, "up moves the text cursor")
+            await pilot.press("down", *"x")
+            self.assertEqual(area.text, "one\ntwox")
+            await pilot.press("escape")
+            await pilot.pause()
+            self.assertIs(selected(app), cards[1])
+        self.run_board(script, size=(80, 24))
+
 
 
 class IsolationTest(unittest.TestCase):
