@@ -1423,6 +1423,7 @@ class NagTest(unittest.TestCase):
         made, hint = path.read_text(), self.nag_config()
         out = self.setup("--yes")
         self.assertIn("Herdr\nAlready set up.", out)
+        self.assertIn("(Ctrl+B then A in Herdr, or nag board)", out)
         self.assertEqual((path.read_text(), self.nag_config()), (made, hint))
         self.assertEqual(list(home.rglob("*.nag-backup-*")), [])
 
@@ -1582,7 +1583,7 @@ class NagTest(unittest.TestCase):
         self.save_state()
         out = self.setup("--yes")
         self.assertNotIn("reloaded", out)
-        self.assertIn("Herdr uses them when it next starts.", out)
+        self.assertIn("Herdr is not running now: it uses the new settings when it starts.", out)
         self.assert_one_key_and_count(path)
 
     def test_status_says_how_to_open_the_board_when_a_hint_is_set(self):

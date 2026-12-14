@@ -169,10 +169,32 @@ setups it cannot handle.) Do these steps in order:
    Keep every existing setting and hook. If a tool cannot find nag-hook on its
    PATH, use the full path that `command -v nag-hook` prints.
 
-5. Before you change a file, copy it to a backup next to it, show me the change,
+5. If I use Herdr (its settings are in ~/.config/herdr/config.toml), and that
+   file does not mention nag yet:
+   - add a key that opens the board as a pop-up, at the end of the file, unless
+     prefix+a is already used there (then ask me which key to use):
+       [[keys.command]]
+       key = "prefix+a"
+       type = "popup"
+       command = "nag board"
+       description = "nag board"
+       width = "90%"
+       height = "90%"
+   - show the waiting count in the tab bar: in the [ui] table, add
+       tab_bar_right = [
+         {{ type = "command", command = "nag status", interval_seconds = 5, timeout_seconds = 2 }},
+       ]
+     If tab_bar_right is already there, ask me before changing it.
+   Herdr may run these without my PATH: use the full path that `command -v nag`
+   prints. Then run `herdr config check`; if it reports a new problem, put the
+   file back. If ~/.config/nag/config.toml has no board_hint, add
+   board_hint = "Ctrl+B then A to open" (with my Herdr prefix if I changed it).
+   Then run `herdr server reload-config` so an open Herdr picks it up.
+
+6. Before you change a file, copy it to a backup next to it, show me the change,
    and wait for my OK.
 
-6. Test it. Run:
+7. Test it. Run:
      nag add "Test: answer this to finish setting up nag" \\
        --why "Checks that my answers reach you." \\
        --step "Answer it on the board (nag board), or run: nag done N"

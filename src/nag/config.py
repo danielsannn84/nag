@@ -62,8 +62,10 @@ OWNER = _setting("owner", "NAG_OWNER", "the user", 40)
 # No name set yet: `nag` and the board suggest setting one.
 NAME_UNSET = not " ".join(str(os.environ.get("NAG_OWNER") or read_config().get("owner") or "").split())
 # How to open the board, shown on pop-up notifications, which cannot be clicked (for example
-# board_hint = "Ctrl+B then A to open" for a terminal key that opens it).
-BOARD_HINT = _setting("board_hint", "NAG_BOARD_HINT", "open it with: nag board", 60)
+# board_hint = "Ctrl+B then A to open" for a terminal key that opens it). A hint you set also
+# follows the waiting count of `nag status`.
+DEFAULT_BOARD_HINT = "open it with: nag board"
+BOARD_HINT = _setting("board_hint", "NAG_BOARD_HINT", DEFAULT_BOARD_HINT, 60)
 # The same at the start of a sentence: "Sam replied", "The user replied".
 OWNER_START = OWNER[:1].upper() + OWNER[1:]
 # The hook reminds an agent whose last message asks the person for something, and that added no

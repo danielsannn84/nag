@@ -23,7 +23,7 @@ from .answers import (
     turn_words,
     unreplied,
 )
-from .config import CONFIG_FILE, KINDS, NAME_UNSET, OWNER, TITLE_MAX, read_config
+from .config import BOARD_HINT, CONFIG_FILE, DEFAULT_BOARD_HINT, KINDS, NAME_UNSET, OWNER, TITLE_MAX, read_config
 from .guide import GUIDE, HELP, SETUP_PROMPT
 from .notify import notify_new
 from .pending import pending
@@ -120,10 +120,13 @@ def row(item):
 
 
 def cmd_status(_args):
-    """One short line for a status bar, such as Herdr's tab bar: nothing when nothing is waiting."""
+    """One short line for a status bar, such as Herdr's tab bar: nothing when nothing is waiting.
+
+    A board hint you set (board_hint) follows the count, so the bar says how to open the board.
+    """
     waiting = waiting_count()
     if waiting:
-        print(f"nag: {waiting} waiting")
+        print(f"nag: {waiting} waiting" + (f" · {BOARD_HINT}" if BOARD_HINT != DEFAULT_BOARD_HINT else ""))
 
 
 def cmd_list(args):
