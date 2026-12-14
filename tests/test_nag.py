@@ -142,7 +142,7 @@ class NagTest(unittest.TestCase):
         self.save_state()
         self.env = {k: v for k, v in os.environ.items()
                     if not k.startswith(("HERDR_", "OPENCODE_", "NAG_", "CLAUDE_CODE_", "CODEX_"))
-                    and k != "CLAUDECODE"}
+                    and k not in ("CLAUDECODE", "CLAUDE_PROJECT_DIR")}
         self.env.update(NAG_HOME=str(root / "home"), NAG_HERDR_BIN=str(self.bin / "herdr"),
                         NAG_OPENCODE_BIN=str(self.bin / "opencode"),
                         NAG_MOSHI_BIN=str(self.bin / "moshi-hook"), NAG_CODEX_BIN=str(self.bin / "codex"),
@@ -397,6 +397,40 @@ class NagTest(unittest.TestCase):
                          "the reminder can be turned off")
         Path(self.env["NAG_CONFIG"]).write_text("stop_reminder = false\n")
         self.assertEqual(self.hook({**stop, "session_id": "sess_C"}), "", "also in the config file")
+
+    def test_in_claude_code_the_reminder_is_not_shown_as_a_problem(self):
+        # Claude Code shows a Stop block as "Stop hook reported a problem"; its gentler form for the
+        # reminder is additionalContext, shown as "Stop hook says". Codex allows only the block form.
+        claude = {"CLAUDE_PROJECT_DIR": self.tmp.name}  # set by Claude Code for every command hook
+        ask = {"session_id": "sess_R", "hook_event_name": "Stop", "stop_hook_active": False,
+               "transcript_path": "/home/x/.claude/projects/p/sess_R.jsonl",
+               "last_assistant_message": "Built it.\n\nShall I deploy it?"}
+        self.prompt("sess_R")
+        out = json.loads(self.hook(ask, env=claude))
+        self.assertEqual(set(out), {"hookSpecificOutput"}, "no decision: not a problem")
+        self.assertEqual(out["hookSpecificOutput"]["hookEventName"], "Stop")
+        self.assertIn(REMINDS, out["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(self.hook(ask, env=claude), "", "still once per turn")
+        self.assertEqual(self.hook({**ask, "stop_hook_active": True}, env=claude), "")
+
+        # Codex (its Stop input always carries turn_id): the block form, even when it was started
+        # from inside Claude Code and so inherits CLAUDE_PROJECT_DIR.
+        rollout = "/home/x/.codex/sessions/2026/12/12/rollout-2026-12-12T22-00-00-th_R.jsonl"
+        codex = {**ask, "session_id": "th_R", "turn_id": "t1", "model": "m", "transcript_path": rollout}
+        for env in (None, claude):
+            self.prompt("th_R")
+            out = json.loads(self.hook(codex, env=env))
+            self.assertEqual(set(out), {"decision", "reason"}, env)
+            self.assertEqual(out["decision"], "block")
+            self.assertIn(REMINDS, out["reason"])
+
+        # News at Stop keeps the block form in Claude Code too; nothing due says nothing.
+        self.nag("add", "Busy one", env=self.claude_pane_env("sess_R"))
+        self.nag("done", "1", "use", "alpha")
+        out = json.loads(self.hook({**ask, "last_assistant_message": "All done."}, env=claude))
+        self.assertEqual(set(out), {"decision", "reason"})
+        self.assertIn("[nag #1 answered]", out["reason"])
+        self.assertEqual(self.hook({**ask, "last_assistant_message": "All done."}, env=claude), "")
 
     def prompt(self, session):
         """The person's next prompt: a new turn starts (any news for the chat is told here)."""

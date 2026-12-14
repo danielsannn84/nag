@@ -34,7 +34,8 @@ BINS = {"claude": HOME / ".local/bin/claude", "codex": HOME / ".local/bin/codex"
         "opencode": HOME / ".opencode/bin/opencode"}
 # Which probes prove each tool's row. Order: identity and busy first, then idle.
 MANIFEST = {
-    "claude": ["claude-pending-hook-probe.sh", "claude-stop-hook-probe.py", "claude-inbox-wake-probe.py"],
+    "claude": ["claude-pending-hook-probe.sh", "claude-stop-hook-probe.py", "claude-stop-reminder-probe.py",
+               "claude-inbox-wake-probe.py"],
     "codex": ["codex-pending-hook-probe.sh", "codex-stop-hook-probe.py", "codex-queue-wake-probe.py"],
     "opencode": ["opencode-nag-probe.py"],
 }

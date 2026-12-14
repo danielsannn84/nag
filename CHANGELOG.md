@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- In Claude Code the end-of-turn reminder shows as one line starting "Stop hook says:",
+  not as "Stop hook reported a problem". Same moments, same text, and the agent still
+  reads it and carries on. This needs Claude Code 2.1.163 or later. Codex, and news at
+  Stop (your answers and replies) in both tools, are unchanged.
+- Board: the up and down arrows move between nags again (they only scrolled the list).
+
 ## 0.6.0
 
 - `nag setup` also sets up Herdr, asking first: a key that opens the board as a pop-up

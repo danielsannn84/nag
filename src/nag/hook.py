@@ -14,7 +14,11 @@ that asked is the one told: the input carries agent_id, or (Codex) its transcrip
 thread's own file, not one named after the session.
 
 Safety net (remind.py): when nothing else is told at Stop, an agent whose last message asks the
-person for something, with no nag added in that turn, is reminded once per turn to add one.
+person for something, with no nag added in that turn, is reminded once per turn to add one. In
+Claude Code only, the reminder is hookSpecificOutput.additionalContext (shown as "Stop hook says",
+not as a problem; Claude Code 2.1.163 or later). Claude Code is told apart from Codex by both
+CLAUDE_PROJECT_DIR (Claude Code sets it for every command hook; Codex never sets it) and the
+absence of turn_id (Codex always sends it at Stop). Anything else gets the block form.
 """
 
 import json
@@ -44,8 +48,8 @@ def run():
         return
     from .pending import pending  # only when there may be news, so a quiet hook stays fast
 
-    def emit(text):
-        if event == "Stop":
+    def emit(text, gentle=False):
+        if event == "Stop" and not gentle:
             out = {"decision": "block", "reason": text}
         else:
             out = {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
@@ -61,7 +65,7 @@ def run():
     from .remind import remind
     reminder = remind(event, data, session)
     if reminder and not told:
-        emit(reminder)
+        emit(reminder, gentle=bool(os.environ.get("CLAUDE_PROJECT_DIR")) and "turn_id" not in data)
 
 
 def main():

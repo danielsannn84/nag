@@ -85,6 +85,12 @@ say so, and otherwise just end its turn. It comes at most once per turn, never w
 Stop hook already keeps the turn going, and not when the hook has news for the chat in
 that moment. Turn it off with `stop_reminder = false`.
 
+In Claude Code you see the reminder as one line starting "Stop hook says:", feedback for
+the agent rather than an error. This form needs Claude Code 2.1.163 or later. In Codex,
+whose Stop hook allows only a block, it shows as before. News at Stop (your answers and
+replies) always uses the block in both, so in Claude Code it still shows as "Stop hook
+reported a problem"; that is the most reliable way to make sure the chat reads it.
+
 It works from wording, so it can miss an ask phrased in other words, and may remind for
 a sentence that was not one; the written rule in the agent's instructions is the main
 safeguard. OpenCode has no end-of-turn hook, so there only the written rule applies.
