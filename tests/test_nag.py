@@ -62,6 +62,9 @@ FAKE = textwrap.dedent("""\
 """)
 
 
+# The start of the end-of-turn reminder (remind.py), for a person called Sam.
+REMINDS = "[nag] Your last message seems to ask Sam for something"
+
 ANSWER_POINTER = ("[nag #1 answered] Run: nag inbox --id 1. "
                   "This wake-up only tells you to look; what counts is what nag inbox shows.")
 
@@ -357,12 +360,15 @@ class NagTest(unittest.TestCase):
                 "last_assistant_message": "Built it and the tests pass.\n\nShall I deploy it to staging?"}
         out = json.loads(self.hook(stop))
         self.assertEqual(out["decision"], "block")
-        self.assertIn("You ended your turn with a question for Sam", out["reason"])
+        self.assertIn(REMINDS, out["reason"])
+        for words in ("add a nag now", "say so in the chat", "If not, just end your turn.",
+                      "This reminder comes once."):
+            self.assertIn(words, out["reason"], "the reminder explains itself")
         self.assertEqual(self.hook(stop), "", "once per turn")
         self.assertEqual(self.hook({**stop, "stop_hook_active": True}), "")
-        self.hook({"session_id": "sess_A", "hook_event_name": "UserPromptSubmit", "prompt": "hm"})
-        self.assertIn("question for Sam", self.hook(stop), "a new turn can be reminded again")
-        self.hook({"session_id": "sess_A", "hook_event_name": "UserPromptSubmit", "prompt": "hm"})
+        self.prompt("sess_A")
+        self.assertIn(REMINDS, self.hook(stop), "a new turn can be reminded again")
+        self.prompt("sess_A")
         self.assertEqual(self.hook({**stop, "stop_hook_active": True}), "", "never when already carrying on")
 
         for message in ("All done.", "Done.\n\n```sh\nnag add 'x?'\n```", "See https://example.com/a?b=1",
@@ -371,13 +377,82 @@ class NagTest(unittest.TestCase):
                              message)
         self.assertEqual(self.hook({**stop, "session_id": "sess_C"}, env={"NAG_STOP_REMINDER": "0"}), "",
                          "the reminder can be turned off")
+        Path(self.env["NAG_CONFIG"]).write_text("stop_reminder = false\n")
+        self.assertEqual(self.hook({**stop, "session_id": "sess_C"}), "", "also in the config file")
 
-        # A chat with an open nag is not reminded: the question is on the board already.
-        self.nag("add", "Deploy?", "--kind", "approve", "--approve-phrase", "deploy it",
+    def prompt(self, session):
+        """The person's next prompt: a new turn starts (any news for the chat is told here)."""
+        self.hook({"session_id": session, "hook_event_name": "UserPromptSubmit", "prompt": "hm"})
+
+    def test_a_request_that_is_not_a_question_is_reminded_too(self):
+        middle = ("I made the three pictures and put them in the shared folder.\n\n"
+                  "Say if you want anything different once you've looked. The merge does not wait on it.\n\n"
+                  "The branch is merged and the checks passed.")
+        asks = [middle, "Let me know when it is live.", "LET ME KNOW.", "Tell me which one you prefer.",
+                "Tell me if the page looks right.", "Please check the staging page.",
+                "Please download the report and open it.", "Please confirm the date.",
+                "Could you sign in to the console.", "Can you run the export tonight.",
+                "This needs your go-ahead before I deploy.", "Waiting for your approval.",
+                "Your yes is all that is left.", "I am waiting on you for the sign-in.",
+                "The deploy needs you.", "I need you to run the migration.",
+                "Once you've checked the page, I will merge.", "Once you\u2019ve looked, I will merge.",
+                "When you have looked at it, I will carry on.", "Shall I deploy it?"]
+        for number, message in enumerate(asks):
+            self.prompt(f"sess_ask{number}")
+            out = self.hook({"session_id": f"sess_ask{number}", "hook_event_name": "Stop",
+                             "stop_hook_active": False, "last_assistant_message": message})
+            self.assertIn(REMINDS, out, message)
+
+        plain = ["I checked the logs and you asked for X.", "All done. The tests pass.",
+                 "When you looked at it last week you liked it, so I kept it.", "I used your yesterday notes.",
+                 "I can tell you that it works.", "Sam told me the colour; it is blue now.",
+                 "Done.\n\n```sh\necho 'let me know when it is live'\n```",
+                 "I ran `please check` from the script.", "See https://example.com/please+check/let-me-know",
+                 'Sam wrote "let me know when it is live" in the ticket; it is live now.',
+                 "The issue says \u201cplease review the copy\u201d; I reviewed it."]
+        for number, message in enumerate(plain):
+            self.prompt(f"sess_plain{number}")
+            out = self.hook({"session_id": f"sess_plain{number}", "hook_event_name": "Stop",
+                             "stop_hook_active": False, "last_assistant_message": message})
+            self.assertEqual(out, "", message)
+
+    def test_an_older_open_nag_does_not_hide_a_new_ask(self):
+        ask = {"session_id": "sess_A", "hook_event_name": "Stop", "stop_hook_active": False,
+               "last_assistant_message": "The pictures are ready. Say if you want anything different."}
+        self.prompt("sess_A")
+        self.nag("add", "Approve the deploy", "--kind", "approve", "--approve-phrase", "deploy it",
                  env=self.claude_pane_env())
-        self.hook({"session_id": "sess_A", "hook_event_name": "UserPromptSubmit", "prompt": "hm"})
-        self.assertEqual(self.hook(stop), "")
-        self.assertIn("question for Sam", self.hook({**stop, "session_id": "sess_D"}), "another chat still is")
+        self.assertEqual(self.hook(ask), "", "the nag was added in this turn")
+
+        self.prompt("sess_A")
+        self.assertIn(REMINDS, self.hook(ask), "nag #1 is from an earlier turn: the new ask has no nag")
+
+        # Restating an open nag of this chat by number is not a new ask.
+        for words in ("Nag #1 still waits for your go-ahead.", "Waiting for your go-ahead on nag 1.",
+                      "Still waiting on you for #1."):
+            self.prompt("sess_A")
+            self.assertEqual(self.hook({**ask, "last_assistant_message": words}), "", words)
+
+        # A number that is not one of this chat's open nags does not count.
+        self.nag("add", "Another chat's nag", env=self.claude_pane_env("sess_B"))
+        self.prompt("sess_A")
+        self.assertIn(REMINDS, self.hook({**ask, "last_assistant_message": "Waiting for your yes on nag #2."}))
+        self.nag("done", "1", "deploy", "it")
+        self.prompt("sess_A")
+        self.assertIn(REMINDS, self.hook({**ask, "last_assistant_message": "Waiting for your yes on nag #1."}),
+                      "nag #1 is answered, so it is not open")
+
+        # Another chat's nag added this turn does not silence this chat.
+        self.prompt("sess_C")
+        self.nag("add", "Yet another chat", "--another", env=self.claude_pane_env("sess_B"))
+        self.assertIn(REMINDS, self.hook({**ask, "session_id": "sess_C"}))
+
+    def test_without_a_turn_start_a_nag_is_not_taken_as_this_turns(self):
+        # No prompt was seen (the hook was installed mid-turn): the reminder errs towards a nudge.
+        self.nag("add", "Check the page", "--kind", "check", env=self.claude_pane_env("sess_N"))
+        stop = {"session_id": "sess_N", "hook_event_name": "Stop", "stop_hook_active": False,
+                "last_assistant_message": "Please check the page."}
+        self.assertIn(REMINDS, self.hook(stop))
 
     def test_the_reminder_reads_a_claude_transcript_when_not_given_the_message(self):
         transcript = Path(self.tmp.name) / "sess_E.jsonl"
@@ -388,7 +463,7 @@ class NagTest(unittest.TestCase):
         transcript.write_text("\n".join(json.dumps(line) for line in lines) + "\n")
         stop = {"session_id": "sess_E", "hook_event_name": "Stop", "stop_hook_active": False,
                 "transcript_path": str(transcript)}
-        self.assertIn("question for Sam", self.hook(stop))
+        self.assertIn(REMINDS, self.hook(stop))
         lines.append({"type": "user", "message": {"content": "blue?"}})
         transcript.write_text("\n".join(json.dumps(line) for line in lines) + "\n")
         self.assertEqual(self.hook({**stop, "session_id": "sess_F",
@@ -1190,7 +1265,7 @@ class NagTest(unittest.TestCase):
         self.assertIn("update the nag block in ~/.claude/CLAUDE.md", out)
         text = (home / ".claude/CLAUDE.md").read_text()
         self.assertNotIn("Old wording.", text)
-        self.assertIn("ending your turn", text)
+        self.assertIn("whether or not your work waits on it", text)
         self.assertTrue(text.startswith("# Mine\n\n<!-- nag:start -->") and text.endswith("\nMore of mine.\n"))
         self.assertNotIn("update the nag block", self.setup("--yes"))
 
@@ -1257,6 +1332,18 @@ class NagTest(unittest.TestCase):
         docs = Path(SRC).parent / "docs"
         for page in ("setup.md", "agents.md"):
             self.assertIn("```markdown\n" + block + "\n```", (docs / page).read_text(), page)
+
+    def test_a_nag_is_owed_for_any_ask_not_only_a_blocking_one(self):
+        block = subprocess.run([sys.executable, "-c", "from nag.guide import AGENTS_BLOCK; print(AGENTS_BLOCK)"],
+                               capture_output=True, text=True, env=self.env, check=True).stdout
+        guide = self.nag("guide").stdout
+        for text in (block, guide):
+            self.assertIn("whether or not your work waits on it", text)
+            self.assertIn("Progress updates and FYIs need none", text)
+        self.assertNotIn("stuck waiting", guide)
+        docs = Path(SRC).parent / "docs"
+        for page in ("agents.md", "how-it-works.md", "setup.md"):
+            self.assertIn("OpenCode has no end-of-turn hook", (docs / page).read_text(), page)
 
     def test_herdr_popup_says_how_to_open_the_board(self):
         self.nag("add", "First", env=self.herdr_env())
