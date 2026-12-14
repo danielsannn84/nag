@@ -81,9 +81,11 @@ always read: your global `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.m
 ```markdown
 ## Asking me for things (nag)
 
-When you are stuck waiting on me to do, check, decide or approve something, add a
-nag with the `nag` command, and say it in the chat too. Read `nag guide` once
-before your first one and follow it. Never put passwords, keys or codes in a nag.
+When you are waiting on me to do, check, decide or approve something, add a nag
+with the `nag` command, and say it in the chat too. That includes ending your turn
+with a question I must answer before you can go on, and times when I am in the
+chat with you. Read `nag guide` once before your first one and follow it. Never
+put passwords, keys or codes in a nag.
 ```
 
 `nag guide` holds the full rules for agents, so this short block is enough. See
@@ -111,6 +113,11 @@ before your first one and follow it. Never put passwords, keys or codes in a nag
 
 An idle Claude chat is also woken through Claude Code's own inbox socket, if your
 version has one. Nothing needs setting up for that.
+
+**The reminder.** Agents often end with "Shall I go ahead?" and stop, without adding a
+nag. When a chat ends its turn with a question and has no open nag, the hook reminds it
+once to add one (Codex too). It never repeats within a turn. To turn it off:
+`stop_reminder = false` in `~/.config/nag/config.toml`.
 
 ## Codex
 
@@ -227,6 +234,7 @@ reason.
 | --- | --- | --- | --- |
 | Your name | `NAG_OWNER` | `owner` | `the user` |
 | Board hint on pop-ups | `NAG_BOARD_HINT` | `board_hint` | `open it with: nag board` |
+| Remind an agent that ends its turn with a question | `NAG_STOP_REMINDER` | `stop_reminder` | `true` |
 | Where nags are kept | `NAG_HOME` | | `~/.local/state/nag` |
 | Config file | `NAG_CONFIG` | | `~/.config/nag/config.toml` |
 | Programs | `NAG_CODEX_BIN`, `NAG_OPENCODE_BIN`, `NAG_HERDR_BIN`, `NAG_MOSHI_BIN` | | found automatically |

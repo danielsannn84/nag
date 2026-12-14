@@ -319,6 +319,48 @@ class NagTest(unittest.TestCase):
                                     "stop_hook_active": False}), "", "told once")
         self.assert_nothing_typed()
 
+    def test_an_agent_ending_with_a_question_is_reminded_once_per_turn(self):
+        stop = {"session_id": "sess_A", "hook_event_name": "Stop", "stop_hook_active": False,
+                "last_assistant_message": "Built it and the tests pass.\n\nShall I deploy it to staging?"}
+        out = json.loads(self.hook(stop))
+        self.assertEqual(out["decision"], "block")
+        self.assertIn("You ended your turn with a question for Sam", out["reason"])
+        self.assertEqual(self.hook(stop), "", "once per turn")
+        self.assertEqual(self.hook({**stop, "stop_hook_active": True}), "")
+        self.hook({"session_id": "sess_A", "hook_event_name": "UserPromptSubmit", "prompt": "hm"})
+        self.assertIn("question for Sam", self.hook(stop), "a new turn can be reminded again")
+        self.hook({"session_id": "sess_A", "hook_event_name": "UserPromptSubmit", "prompt": "hm"})
+        self.assertEqual(self.hook({**stop, "stop_hook_active": True}), "", "never when already carrying on")
+
+        for message in ("All done.", "Done.\n\n```sh\nnag add 'x?'\n```", "See https://example.com/a?b=1",
+                        "Is it fixed? Yes.\n\nThe fix is live.", "Run `ls?` next."):
+            self.assertEqual(self.hook({**stop, "session_id": "sess_B", "last_assistant_message": message}), "",
+                             message)
+        self.assertEqual(self.hook({**stop, "session_id": "sess_C"}, env={"NAG_STOP_REMINDER": "0"}), "",
+                         "the reminder can be turned off")
+
+        # A chat with an open nag is not reminded: the question is on the board already.
+        self.nag("add", "Deploy?", "--kind", "approve", "--approve-phrase", "deploy it",
+                 env=self.claude_pane_env())
+        self.hook({"session_id": "sess_A", "hook_event_name": "UserPromptSubmit", "prompt": "hm"})
+        self.assertEqual(self.hook(stop), "")
+        self.assertIn("question for Sam", self.hook({**stop, "session_id": "sess_D"}), "another chat still is")
+
+    def test_the_reminder_reads_a_claude_transcript_when_not_given_the_message(self):
+        transcript = Path(self.tmp.name) / "sess_E.jsonl"
+        lines = [{"type": "user", "message": {"content": "do it"}},
+                 {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash"}]}},
+                 {"type": "user", "toolUseResult": {}, "message": {"content": []}},
+                 {"type": "assistant", "message": {"content": [{"type": "text", "text": "Which colour do you want?"}]}}]
+        transcript.write_text("\n".join(json.dumps(line) for line in lines) + "\n")
+        stop = {"session_id": "sess_E", "hook_event_name": "Stop", "stop_hook_active": False,
+                "transcript_path": str(transcript)}
+        self.assertIn("question for Sam", self.hook(stop))
+        lines.append({"type": "user", "message": {"content": "blue?"}})
+        transcript.write_text("\n".join(json.dumps(line) for line in lines) + "\n")
+        self.assertEqual(self.hook({**stop, "session_id": "sess_F",
+                                    "transcript_path": str(transcript).replace("sess_E", "sess_F")}), "")
+
     def test_stop_hook_tells_a_chat_whose_turn_is_ending(self):
         # Sam answers after the chat's last tool call: the Stop hook keeps the turn going.
         self.open_inbox()
@@ -1106,6 +1148,18 @@ class NagTest(unittest.TestCase):
         for path in (settings, hooks, opencode):
             self.assertEqual(json.loads(path.read_text()), json.loads(before[path]))
         self.assertNotIn("nag", (home / ".codex/AGENTS.md").read_text())
+
+    def test_setup_updates_its_own_block_to_new_wording(self):
+        home = self.setup_home(codex=False, opencode=False)
+        old = "<!-- nag:start -->\n## Asking me for things (nag)\n\nOld wording.\n<!-- nag:end -->\n"
+        (home / ".claude/CLAUDE.md").write_text("# Mine\n\n" + old + "\nMore of mine.\n")
+        out = self.setup("--yes")
+        self.assertIn("update the nag block in ~/.claude/CLAUDE.md", out)
+        text = (home / ".claude/CLAUDE.md").read_text()
+        self.assertNotIn("Old wording.", text)
+        self.assertIn("ending your turn", text)
+        self.assertTrue(text.startswith("# Mine\n\n<!-- nag:start -->") and text.endswith("\nMore of mine.\n"))
+        self.assertNotIn("update the nag block", self.setup("--yes"))
 
     def test_setup_changes_nothing_without_a_yes(self):
         home = self.setup_home(codex=False, opencode=False)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- The hook reminds an agent that ends its turn with a question, and has no open nag, to
+  add one: once per turn, never in a loop. Turn it off with `stop_reminder = false`.
+- Stronger instructions block: ending your turn with a question counts as waiting, and
+  so do times when the person is in the chat.
+- `nag setup` updates a block it added earlier to the current wording.
+
 ## 0.2.1
 
 - `nag setup` no longer backs up a settings file it has just created.

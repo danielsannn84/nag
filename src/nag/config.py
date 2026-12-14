@@ -66,5 +66,9 @@ NAME_UNSET = not " ".join(str(os.environ.get("NAG_OWNER") or read_config().get("
 BOARD_HINT = _setting("board_hint", "NAG_BOARD_HINT", "open it with: nag board", 60)
 # The same at the start of a sentence: "Sam replied", "The user replied".
 OWNER_START = OWNER[:1].upper() + OWNER[1:]
+# The hook reminds an agent that ends its turn with a question, and has no open nag, to add
+# one (once per turn). Turn it off with stop_reminder = false, or NAG_STOP_REMINDER=0.
+STOP_REMINDER = str(os.environ.get("NAG_STOP_REMINDER") or read_config().get("stop_reminder", "true")).lower() \
+    not in ("0", "false", "no", "off")
 # Who wrote a message on a nag: the person, or the agent.
 PERSON = "person"

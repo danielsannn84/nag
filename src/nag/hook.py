@@ -12,6 +12,9 @@ stderr; prints only the nag text, as hookSpecificOutput.additionalContext, or fo
 output allows no other fields). A hook fired inside a helper shows and marks nothing, so the chat
 that asked is the one told: the input carries agent_id, or (Codex) its transcript is the helper
 thread's own file, not one named after the session.
+
+Safety net (remind.py): when nothing else is told at Stop, an agent ending its turn with a
+question, whose chat has no open nag, is reminded once per turn to add one.
 """
 
 import json
@@ -48,7 +51,17 @@ def run():
             out = {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
         sys.stdout.write(json.dumps(out) + "\n")
         sys.stdout.flush()
-    pending(session, emit)
+    told = []
+
+    def tell(text):
+        told.append(text)
+        emit(text)
+
+    pending(session, tell)
+    from .remind import remind
+    reminder = remind(event, data, session)
+    if reminder and not told:
+        emit(reminder)
 
 
 def main():

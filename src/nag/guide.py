@@ -61,6 +61,8 @@ Only when you are stuck waiting on {OWNER} for:
   • a decision only {OWNER} can make: product, wording, scope, data rules
   • a go-ahead before anything live, irreversible or customer-facing
   • something {OWNER} needs to look at
+Ending your turn with a question {OWNER} must answer before you can go on
+("Shall I deploy it?", "Which option do you want?") counts: add the nag.
 Not for progress updates, FYIs, questions you can answer yourself, or
 approvals already given. Add the nag even when {OWNER} is talking to you
 in this chat, and ask in the chat as well: with several chats running, the
@@ -120,9 +122,11 @@ other in-scope work or end your turn.
 AGENTS_BLOCK = """\
 ## Asking me for things (nag)
 
-When you are stuck waiting on me to do, check, decide or approve something, add a
-nag with the `nag` command, and say it in the chat too. Read `nag guide` once
-before your first one and follow it. Never put passwords, keys or codes in a nag."""
+When you are waiting on me to do, check, decide or approve something, add a nag
+with the `nag` command, and say it in the chat too. That includes ending your turn
+with a question I must answer before you can go on, and times when I am in the
+chat with you. Read `nag guide` once before your first one and follow it. Never
+put passwords, keys or codes in a nag."""
 
 
 def _indent(text, spaces):

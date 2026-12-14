@@ -20,10 +20,15 @@ always read (`AGENTS.md`, `CLAUDE.md`, or your tool's equivalent), or run
 ```markdown
 ## Asking me for things (nag)
 
-When you are stuck waiting on me to do, check, decide or approve something, add a
-nag with the `nag` command, and say it in the chat too. Read `nag guide` once
-before your first one and follow it. Never put passwords, keys or codes in a nag.
+When you are waiting on me to do, check, decide or approve something, add a nag
+with the `nag` command, and say it in the chat too. That includes ending your turn
+with a question I must answer before you can go on, and times when I am in the
+chat with you. Read `nag guide` once before your first one and follow it. Never
+put passwords, keys or codes in a nag.
 ```
+
+With the Claude Code or Codex hook, an agent that ends its turn with a question and has
+no open nag is reminded once to add one, in case it is waiting on you.
 
 ## Commands agents use
 

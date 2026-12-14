@@ -176,6 +176,11 @@ def add_block(text):
     return (text.rstrip("\n") + "\n\n" if text.strip() else "") + BLOCK
 
 
+def update_block(text):
+    """The marked nag block replaced with the current one (its wording changes between versions)."""
+    return re.sub(re.escape(START) + r".*?" + re.escape(END) + r"\n?", lambda _: BLOCK, text, count=1, flags=re.S)
+
+
 def remove_block(text):
     """The text without the marked nag block; None when there is no marked block."""
     pattern = re.compile(r"\n*" + re.escape(START) + r".*?" + re.escape(END) + r"\n?", re.S)
@@ -233,6 +238,11 @@ class Tool:
         text = path.read_text() if path.exists() else ""
         if path in planned:
             self.notes.append(f"{_home_path(path)}: shared with {planned[path]}, which adds the block.")
+        elif remove_block(text) is not None:
+            if BLOCK not in text:
+                self.changes.append(Change(f"update the nag block in {_home_path(path)} to this version's wording",
+                                           path, update_block, as_json=False))
+                planned[path] = self.name
         elif MENTIONS_NAG.search(text):
             self.notes.append(f"{_home_path(path)} already mentions nag: left as it is.")
         else:
