@@ -46,6 +46,16 @@ FAKE = textwrap.dedent("""\
         elif args[:2] == ["agent", "prompt"]:
             if cfg.get("prompt_error"):
                 print(json.dumps({"error": {"code": cfg["prompt_error"]}})); sys.exit(1)
+        elif args[:2] == ["config", "check"]:
+            path = os.environ.get("HERDR_CONFIG_PATH") or os.path.join(
+                os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "herdr", "config.toml")
+            text = open(path).read() if os.path.exists(path) else ""
+            if cfg.get("reject") and cfg["reject"] in text:
+                print("config: issues found"); print("keys.command: rejected by the test"); sys.exit(1)
+            print("config: ok")
+        elif args[:2] == ["server", "reload-config"]:
+            if cfg.get("reload_error"):
+                print(json.dumps({"error": {"code": cfg["reload_error"]}})); sys.exit(1)
     elif name == "opencode":
         if args[:2] == ["api", "get"]:
             sid = args[2].rsplit("/", 1)[1]
@@ -1212,7 +1222,8 @@ class NagTest(unittest.TestCase):
             if wanted:
                 (home / folder).mkdir(parents=True, exist_ok=True)
         home.mkdir(exist_ok=True)
-        self.env = {k: v for k, v in self.env.items() if k not in ("CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME")}
+        self.env = {k: v for k, v in self.env.items()
+                    if k not in ("CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "NAG_HERDR_BIN")}
         self.env.update(HOME=str(home), PATH=os.path.dirname(sys.executable) + ":/usr/bin:/bin",
                         NAG_CONFIG=str(home / ".config/nag/config.toml"), NAG_OWNER="")
         return home
@@ -1321,6 +1332,267 @@ class NagTest(unittest.TestCase):
         self.assertFalse((Path(self.env["HOME"]) / ".claude/CLAUDE.md").exists())
         self.assertIn('owner = "Robin"', Path(self.env["NAG_CONFIG"]).read_text())
 
+    # ---------- nag setup and Herdr ----------
+
+    def herdr_home(self, config=None, program=True):
+        """A home folder with Herdr (its program, and its config file when `config` is given) and no agent tools."""
+        home = self.setup_home(claude=False, codex=False, opencode=False)
+        if program:
+            self.env["NAG_HERDR_BIN"] = str(self.bin / "herdr")
+        path = home / ".config/herdr/config.toml"
+        if config is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(config)
+        return home, path
+
+    @staticmethod
+    def nag_keys(data):
+        return [entry for entry in data.get("keys", {}).get("command", []) if "nag" in entry.get("command", "")]
+
+    @staticmethod
+    def nag_counts(data):
+        return [entry for entry in data.get("ui", {}).get("tab_bar_right", [])
+                if "nag" in str(entry.get("command", ""))]
+
+    def without_nag(self, data):
+        """The parsed config without what nag setup adds, to compare with the config before."""
+        data = json.loads(json.dumps(data))
+        keys = data.get("keys", {})
+        if "command" in keys:
+            keys["command"] = [entry for entry in keys["command"] if "nag" not in entry.get("command", "")]
+            if not keys["command"]:
+                del keys["command"]
+            if not keys:
+                del data["keys"]
+        ui = data.get("ui", {})
+        if "tab_bar_right" in ui:
+            ui["tab_bar_right"] = [e for e in ui["tab_bar_right"] if "nag" not in str(e.get("command", ""))]
+            if not ui["tab_bar_right"]:
+                del ui["tab_bar_right"]
+            if not ui:
+                del data["ui"]
+        return data
+
+    def nag_config(self):
+        path = Path(self.env["NAG_CONFIG"])
+        return path.read_text() if path.exists() else ""
+
+    def assert_one_key_and_count(self, path, prefix_words="Ctrl+B"):
+        import tomllib
+        data = tomllib.loads(path.read_text())
+        keys, counts = self.nag_keys(data), self.nag_counts(data)
+        self.assertEqual(len(keys), 1, path.read_text())
+        self.assertEqual({k: v for k, v in keys[0].items() if k != "command"},
+                         {"key": "prefix+a", "type": "popup", "description": "nag board",
+                          "width": "90%", "height": "90%"})
+        self.assertTrue(keys[0]["command"].endswith("nag board"))
+        self.assertEqual(len(counts), 1, path.read_text())
+        self.assertEqual({k: v for k, v in counts[0].items() if k != "command"},
+                         {"type": "command", "interval_seconds": 5, "timeout_seconds": 2})
+        self.assertTrue(counts[0]["command"].endswith("nag status"))
+        return data
+
+    def test_setup_skips_herdr_when_it_is_not_there(self):
+        home = self.setup_home(claude=False, codex=False, opencode=False)
+        out = self.setup("--yes")
+        self.assertIn("Herdr\nNot found on this computer: skipped.", out)
+        self.assertFalse((home / ".config/herdr").exists())
+        self.assertNotIn("board_hint", self.nag_config())
+        self.assertEqual(self.calls("herdr"), [])
+
+    def test_setup_gives_a_new_herdr_user_the_key_and_the_count(self):
+        home, path = self.herdr_home()
+        out = self.setup(answers="\n\n")  # Enter at the name, Enter at Herdr's question: yes
+        self.assertIn("- add a key: Ctrl+B then A opens the nag board as a pop-up (~/.config/herdr/config.toml)",
+                      out)
+        self.assertIn("- show the number of waiting nags at the right of the tab bar", out)
+        self.assertIn('say "Ctrl+B then A to open"', out)
+        self.assertIn("Herdr has reloaded its settings.", out)
+        self.assertIn("In Herdr, Ctrl+B then A opens the board", out)
+        self.assertIn("Answer it on the board (Ctrl+B then A in Herdr, or nag board)", out)
+        self.assertNotIn("restart them", out)  # no agent tool changed
+        self.assert_one_key_and_count(path)
+        self.assertEqual(list(home.rglob("*.nag-backup-*")), [])  # a new file needs no backup
+        self.assertIn('board_hint = "Ctrl+B then A to open"', self.nag_config())
+        self.assertIn(["herdr", "config", "check"], self.calls("herdr"))
+        self.assertIn(["herdr", "server", "reload-config"], self.calls("herdr"))
+
+        self.nag("add", "First", env={"NAG_OWNER": "Sam"})
+        self.assertEqual(self.nag("status").stdout, "nag: 1 waiting · Ctrl+B then A to open\n")
+
+        made, hint = path.read_text(), self.nag_config()
+        out = self.setup("--yes")
+        self.assertIn("Herdr\nAlready set up.", out)
+        self.assertEqual((path.read_text(), self.nag_config()), (made, hint))
+        self.assertEqual(list(home.rglob("*.nag-backup-*")), [])
+
+        out = self.setup("--undo", "--yes")
+        self.assertIn("- take the nag key and the waiting count out of ~/.config/herdr/config.toml", out)
+        self.assertNotIn("nag", path.read_text())
+        self.assertNotIn("board_hint", self.nag_config())
+        self.assertIn("Nothing to change.", self.setup("--undo", "--yes"))
+
+    def test_setup_adds_under_an_existing_ui_table_and_keeps_every_other_setting(self):
+        import tomllib
+        mine = textwrap.dedent("""\
+            # My Herdr settings
+            [keys]
+            prefix = "ctrl+a"
+            new_tab = "prefix+c"
+
+            [[keys.command]]
+            key = "prefix+g"
+            type = "popup"
+            command = "lazygit"
+
+            [ui]
+            sidebar_width = 30
+
+            [ui.toast]
+            delivery = "herdr"
+            """)
+        _, path = self.herdr_home(mine)
+        settings = 'owner = "Sam"\nstop_reminder = false\nmystery = 3\n\n[extra]\nwho = "me"\n'
+        Path(self.env["NAG_CONFIG"]).parent.mkdir(parents=True, exist_ok=True)
+        Path(self.env["NAG_CONFIG"]).write_text(settings)
+        out = self.setup("--yes")
+        self.assertIn("Ctrl+A then A opens the nag board", out)
+        text = path.read_text()
+        self.assertTrue(text.startswith(mine.split("[ui]")[0] + "[ui]\n# nag:start\ntab_bar_right = ["), text)
+        data = self.assert_one_key_and_count(path)
+        self.assertEqual(self.without_nag(data), tomllib.loads(mine))
+        self.assertEqual(data["keys"]["command"][0]["command"], "lazygit")
+        self.assertEqual(next(path.parent.glob("config.toml.nag-backup-*")).read_text(), mine)
+        hint = tomllib.loads(self.nag_config())
+        self.assertEqual(hint, {**tomllib.loads(settings), "board_hint": "Ctrl+A then A to open"})
+
+        self.setup("--undo", "--yes")
+        self.assertEqual(path.read_text(), mine)
+        self.assertEqual(self.nag_config(), settings)
+
+    def test_setup_puts_the_ui_table_in_its_block_when_there_is_none(self):
+        import tomllib
+        mine = '[keys]\nprefix = "ctrl+b"\n\n[ui.toast]\ndelivery = "herdr"\n'
+        _, path = self.herdr_home(mine, program=False)  # Herdr's folder alone counts as found
+        self.setup("--yes")
+        text = path.read_text()
+        self.assertTrue(text.startswith(mine + "\n# nag:start\n"), text)
+        self.assertTrue(text.endswith("# nag:end\n"))
+        data = self.assert_one_key_and_count(path)
+        self.assertEqual(self.without_nag(data), tomllib.loads(mine))
+        self.assertIn('board_hint = "Ctrl+B then A to open"', self.nag_config())
+        self.setup("--undo", "--yes")
+        self.assertEqual(path.read_text(), mine)
+
+    def test_setup_never_rewrites_the_tab_bar_items_a_person_has(self):
+        mine = '[ui]\ntab_bar_right = [{ type = "hostname" }]\n'
+        _, path = self.herdr_home(mine)
+        out = self.setup("--yes")
+        self.assertIn("already has items of your own (tab_bar_right)", out)
+        self.assertNotIn("show the number of waiting nags", out)
+        import tomllib
+        data = tomllib.loads(path.read_text())
+        self.assertEqual(data["ui"]["tab_bar_right"], [{"type": "hostname"}])
+        self.assertEqual(len(self.nag_keys(data)), 1)
+        self.setup("--undo", "--yes")
+        self.assertEqual(path.read_text(), mine)
+
+    def test_setup_leaves_a_herdr_config_that_mentions_nag_alone(self):
+        mine = '[[keys.command]]\nkey = "prefix+n"\ntype = "popup"\ncommand = "nag board"\n'
+        home, path = self.herdr_home(mine)
+        out = self.setup("--yes")
+        self.assertIn("~/.config/herdr/config.toml already mentions nag: left as it is.", out)
+        self.assertEqual(path.read_bytes(), mine.encode())
+        self.assertNotIn("board_hint", self.nag_config())
+        out = self.setup("--undo", "--yes")
+        self.assertIn("mentions nag, but nag setup did not add it: left as it is.", out)
+        self.assertEqual(path.read_bytes(), mine.encode())
+        self.assertEqual(list(home.rglob("*.nag-backup-*")), [])
+
+    def test_setup_does_not_take_a_key_that_is_in_use(self):
+        mine = '[keys]\nnew_tab = "prefix+a"\n'
+        _, path = self.herdr_home(mine)
+        out = self.setup("--yes")
+        self.assertIn("prefix+a is already used in ~/.config/herdr/config.toml", out)
+        import tomllib
+        data = tomllib.loads(path.read_text())
+        self.assertEqual(self.nag_keys(data), [])
+        self.assertEqual(len(self.nag_counts(data)), 1)  # the count needs no key
+        self.assertNotIn("board_hint", self.nag_config())
+        self.assertNotIn("Ctrl+B then A", out)
+
+    def test_setup_leaves_a_herdr_config_it_cannot_read(self):
+        mine = "[ui\nbroken = \n"
+        _, path = self.herdr_home(mine)
+        out = self.setup("--yes")
+        self.assertIn("~/.config/herdr/config.toml could not be read as TOML, so nag did not change it.", out)
+        self.assertEqual(path.read_bytes(), mine.encode())
+        self.assertNotIn("board_hint", self.nag_config())
+
+    def test_setup_puts_herdrs_config_back_when_herdr_rejects_it(self):
+        mine = '[keys]\nprefix = "ctrl+b"\n'
+        home, path = self.herdr_home(mine)
+        self.state = {"herdr": {"reject": "nag"}}
+        self.save_state()
+        out = self.setup("--yes")
+        self.assertIn("Herdr reported a problem with the new setting, so nag put the file back as it was", out)
+        self.assertEqual(path.read_bytes(), mine.encode())
+        self.assertEqual(list(home.rglob("*.nag-backup-*")), [])
+        self.assertNotIn("board_hint", self.nag_config())
+        self.assertNotIn("opens the board", out)
+        self.assertNotIn(["herdr", "server", "reload-config"], self.calls("herdr"))
+
+        # A file setup would have created is not left behind either.
+        path.unlink()
+        self.setup("--yes")
+        self.assertFalse(path.exists())
+
+    def test_setup_changes_nothing_in_herdr_without_a_yes(self):
+        mine = '[keys]\nprefix = "ctrl+b"\n'
+        home, path = self.herdr_home(mine)
+        out = self.setup(answers="\nn\n")
+        self.assertIn("Skipped.", out)
+        self.assertEqual(path.read_bytes(), mine.encode())
+        self.assertNotIn("board_hint", self.nag_config())
+        self.assertEqual(list(home.rglob("*.nag-backup-*")), [])
+        self.setup(answers="")  # nothing typed at all
+        self.assertEqual(path.read_bytes(), mine.encode())
+
+    def test_setup_keeps_a_board_hint_the_person_set(self):
+        _, path = self.herdr_home()
+        Path(self.env["NAG_CONFIG"]).parent.mkdir(parents=True, exist_ok=True)
+        Path(self.env["NAG_CONFIG"]).write_text('board_hint = "Press F1"\n')
+        out = self.setup("--yes")
+        self.assertNotIn("say \"Ctrl+B", out)
+        self.assertEqual(self.nag_config(), 'board_hint = "Press F1"\n')
+        self.assert_one_key_and_count(path)
+
+    def test_undo_leaves_a_hint_the_person_changed(self):
+        _, path = self.herdr_home()
+        self.setup("--yes")
+        config = Path(self.env["NAG_CONFIG"])
+        config.write_text(config.read_text().replace("Ctrl+B then A to open", "Press F1"))
+        self.setup("--undo", "--yes")
+        self.assertIn('board_hint = "Press F1"', self.nag_config())
+        self.assertNotIn("nag", path.read_text())
+
+    def test_setup_says_when_herdr_is_not_running(self):
+        _, path = self.herdr_home()
+        self.state = {"herdr": {"reload_error": "server_not_running"}}
+        self.save_state()
+        out = self.setup("--yes")
+        self.assertNotIn("reloaded", out)
+        self.assertIn("Herdr uses them when it next starts.", out)
+        self.assert_one_key_and_count(path)
+
+    def test_status_says_how_to_open_the_board_when_a_hint_is_set(self):
+        self.nag("add", "First")
+        self.assertEqual(self.nag("status").stdout, "nag: 1 waiting\n")
+        self.assertEqual(self.nag("status", env={"NAG_BOARD_HINT": "Ctrl+B then A to open"}).stdout,
+                         "nag: 1 waiting · Ctrl+B then A to open\n")
+        self.nag("done", "1")
+        self.assertEqual(self.nag("status", env={"NAG_BOARD_HINT": "Ctrl+B then A to open"}).stdout, "")
+
     def test_versions_match(self):
         import tomllib
         root = SRC.parent
@@ -1337,7 +1609,8 @@ class NagTest(unittest.TestCase):
                                capture_output=True, text=True, env=self.env, check=True).stdout.rstrip("\n")
         indented = "\n".join("     " + line if line else "" for line in block.splitlines())
         self.assertIn(indented, out)
-        for step in ("nag guide", "Bash(nag:*)", "nag-hook", "/hooks", "nag inbox", "backup"):
+        for step in ("nag guide", "Bash(nag:*)", "nag-hook", "/hooks", "nag inbox", "backup", "herdr config check",
+                     "tab_bar_right", "board_hint", "herdr server reload-config"):
             self.assertIn(step, out)
         docs = Path(SRC).parent / "docs"
         for page in ("setup.md", "agents.md"):
