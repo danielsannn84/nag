@@ -57,3 +57,12 @@ nag add "Approve the database migration on staging" --kind approve \
 
 The title says what to do in one line, `--why` gives the reason in one or two
 sentences, and the steps are short enough to follow without asking.
+
+When a step has several parts, give it a heading and put each part on its own line. nag
+shows the heading with the parts as a list under it, and a blank line between steps:
+
+```sh
+    --step "Make the channel
+- Press the plus sign beside Channels.
+- Name it alerts and make it private."
+```

@@ -240,6 +240,18 @@ class NagTest(unittest.TestCase):
                      "More detail\n  Meanwhile:\n  1. checks run\n  2. snapshot"):
             self.assertIn(text, out)
 
+    def test_show_gives_a_step_with_points_a_heading_and_space_between_steps(self):
+        self.nag("add", "Set up alerts", "--step", "Make the channel\n- Press plus.\n\n- Name it `alerts`.",
+                 "--step", "Tell me the plan", "--detail", "First part.\n\n\nSecond part.\n")
+        out = self.nag("show", "1").stdout
+        self.assertIn("Steps\n  1. Make the channel\n     • Press plus.\n     • Name it 'alerts'.\n"
+                      "\n  2. Tell me the plan\n\nMore detail\n  First part.\n\n  Second part.\n\nHow to answer", out)
+
+    def test_show_spaces_out_long_steps_only(self):
+        long = "Open the console and " + "look again " * 8
+        self.nag("add", "Check the console", "--step", long, "--step", "Say what you saw")
+        self.assertIn(f"  1. {long.strip()}\n\n  2. Say what you saw", self.nag("show", "1").stdout)
+
     def test_approve_needs_exact_phrase(self):
         failed = self.nag("add", "Release", "--kind", "approve", check=False)
         self.assertIn("--approve-phrase", failed.stderr)

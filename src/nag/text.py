@@ -30,6 +30,7 @@ HOW_TO_ANSWER = {
     "approve": "To approve, type exactly: `{phrase}`   (or decline it)\nOr in a terminal: `nag done {id} {phrase}`",
 }
 EMPTY_HINT = "New nags appear here. Press A to see answered ones."
+LONG_STEP = 80  # characters: a longer step wraps on a small screen, so the steps need space between them
 NAME_HINT = "Tip: set your name and connect your agents with: nag setup"
 
 
@@ -44,11 +45,28 @@ def split_numbered(text):
 
 
 def section(lines, heading, body, colour=None):
+    """A headed block. A blank line between paragraphs is kept, as one blank line."""
     lines += ["", f"# {heading}"]
-    for line in body.splitlines():
+    for line in body.strip().splitlines():
         if line.strip():
             line = re.sub(r"^(\d+[.)])(?=\s)", r"`\1`", line.strip())
             lines.append((f"%{colour} " if colour else "") + "  " + line)
+        elif lines[-1]:
+            lines.append("")
+
+
+def steps_section(lines, steps):
+    """Numbered steps. In a step of several lines the first is its heading and the rest sit under it.
+
+    Steps get a blank line between them when any of them is long or has lines under it."""
+    lines += ["", "# Steps"]
+    spaced = any("\n" in step or len(step) > LONG_STEP for step in steps)
+    for number, step in enumerate(steps, 1):
+        if spaced and number > 1:
+            lines.append("")
+        first, *rest = [line.strip() for line in plain(step).splitlines() if line.strip()]
+        lines.append(f"%text   {number}. {first}" if rest else f"  `{number}.` {first}")
+        lines += ["     " + re.sub(r"^[-*•]\s+", "• ", line) for line in rest]
 
 
 def describe(item, for_agent=False):
@@ -62,7 +80,7 @@ def describe(item, for_agent=False):
     if item.get("why"):
         section(lines, "Why", plain(item["why"]))
     if item.get("steps"):
-        section(lines, "Steps", "\n".join(f"{n}. {plain(step)}" for n, step in enumerate(item["steps"], 1)))
+        steps_section(lines, item["steps"])
     if item.get("detail"):
         section(lines, "More detail", split_numbered(plain(item["detail"])))
     if conversation(item):
