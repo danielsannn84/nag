@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Steps are easier to read. A step can have several lines: the first is shown as its
+  heading and the rest as a list under it. Steps that are long, or have lines under
+  them, get a blank line between them. `nag guide` tells agents how to write them.
+- A blank line in `--why` or `--detail` is kept, so text can have paragraphs.
+
 ## 0.6.2
 
 - The end-of-turn reminder no longer fires on a report that says the opposite of a

@@ -91,6 +91,13 @@ answer comes in the chat, settle the nag at once (`nag settle N "their words"`).
   `nag add "One-line action" --kind check \\`
   `    --why "One or two sentences on why you need it." \\`
   `    --step "Short step." --step "Next step." [--detail "Anything else."]`
+When a step has several parts, start it with a short heading and put each part
+on its own line under it. Use real line breaks inside the quotes:
+  `    --step "Make the channel`
+  `- Press the plus sign beside Channels.`
+  `- Name it alerts and make it private."`
+The nag then shows a numbered heading, its points as a list, and a blank line
+between steps. A blank line in `--why` or `--detail` starts a new paragraph.
 Then say in chat, in one line, that you added nag #N, and carry on with
 other in-scope work or end your turn.
 
